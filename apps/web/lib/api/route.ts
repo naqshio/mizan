@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
-import { z } from "zod";
+import type { z } from "zod";
 import { getSessionUser, hasRole, type AppRole, type SessionUser } from "@/lib/auth";
 import { ApiError, problemResponse } from "./problem";
 

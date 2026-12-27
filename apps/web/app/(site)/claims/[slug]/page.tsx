@@ -7,6 +7,7 @@ import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
 import { NarrativePanels } from "@/components/claim/NarrativePanels";
 import { ScholarBadge } from "@/components/claim/ScholarBadge";
 import { SourceCard } from "@/components/claim/SourceCard";
+import { TranslationsPanel } from "@/components/claim/TranslationsPanel";
 import { Timeline } from "@/components/timeline/Timeline";
 import { listTimeline } from "@/lib/claims/timeline";
 import { NotConfigured } from "@/components/ui/states";
@@ -45,7 +46,7 @@ export default async function ClaimPage({ params }: Props) {
   const claim = await load(slug);
   if (claim === undefined) return <NotConfigured feature="Claim pages" />;
   if (!claim) notFound();
-  const { lang } = await getLocale();
+  const { lang, t } = await getLocale();
   const scholar = claim.approver ?? claim.author;
   const firstReference = claim.citations[0]?.source?.reference ?? null;
   const supabase = createAnonSupabase();
@@ -108,6 +109,8 @@ export default async function ClaimPage({ params }: Props) {
           <Timeline events={timeline} lang={lang} showClaimLinks={false} />
         </section>
       ) : null}
+
+      <TranslationsPanel claim={claim} machineLabel={t["common.machineTranslated"]} />
 
       <section aria-labelledby="verification-heading" className="flex flex-col gap-4">
         <h2 id="verification-heading" className="font-serif text-2xl text-ivory">

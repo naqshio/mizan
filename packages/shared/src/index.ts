@@ -6,3 +6,4 @@ export * from "./schemas/analytics";
 export * from "./crypto";
 export * from "./schemas/sources";
 export * from "./normalize";
+export * from "./ai/providers";

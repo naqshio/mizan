@@ -3,8 +3,9 @@ import { zodToJsonSchema } from "zod-to-json-schema";
 import { ClaimListResponse, PublicClaim, VerifyRequest, VerifyResponse } from "@mizan/shared";
 
 function schema(s: ZodTypeAny): Record<string, unknown> {
-  const { $schema: _ignored, ...rest } = zodToJsonSchema(s, { target: "jsonSchema7", $refStrategy: "none" }) as Record<string, unknown>;
-  return rest;
+  const out = { ...(zodToJsonSchema(s, { target: "jsonSchema7", $refStrategy: "none" }) as Record<string, unknown>) };
+  delete out.$schema;
+  return out;
 }
 
 const problem = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { LazyMotion, domAnimation } from "framer-motion";
+import { LazyMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { StoryStage } from "./StoryStage";
 import { StoryIntro } from "./StoryIntro";
@@ -13,6 +13,8 @@ import { Scene06YourTurn } from "./scenes/Scene06YourTurn";
 import type { AnalyticsOverview } from "@mizan/shared";
 import type { StoryExample } from "@/lib/story/example";
 
+const loadMotionFeatures = () => import("./motion-features").then((m) => m.default);
+
 const StoryCanvas = dynamic(() => import("./StoryCanvas"), { ssr: false, loading: () => null });
 
 export interface StoryProps {
@@ -24,8 +26,8 @@ export interface StoryProps {
 /** Act I composition. Three.js is fetched only when the device qualifies for 3D (R1.6). */
 export function Story({ example, overview, live }: StoryProps) {
   return (
-    // LazyMotion + `m` keeps the animation runtime small in the initial bundle.
-    <LazyMotion features={domAnimation} strict>
+    // LazyMotion + `m` with async features keeps the animation runtime out of the initial bundle.
+    <LazyMotion features={loadMotionFeatures} strict>
       <StoryStage canvas={(mode) => (mode === "motion3d" ? <StoryCanvas /> : null)}>
         <StoryIntro />
         <Scene01Forward />

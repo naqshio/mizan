@@ -29,7 +29,7 @@ Applies to every change in this repository. Product: MIZAN by NAQSHIO ("Engineer
 
 ## Database security
 
-- Row-Level Security is enabled and forced on every table in `public`. A migration that adds a table without RLS policies fails CI (`scripts/check-rls.ts`).
+- Row-Level Security is enabled on every table in `public`. A migration that adds a table without enabling RLS fails CI (`scripts/check-rls.mjs`). RLS is not FORCED: client roles never own tables, and FORCE would make the SECURITY DEFINER role helpers recurse through their own policies.
 - Default deny. Public reads go through policies on published rows or `SECURITY DEFINER` RPCs that return aggregates only.
 - Public signup is disabled. Accounts are provisioned only by the Super Admin through the Supabase Admin API.
 - Platform handles of scanned authors are never exposed publicly. Public analytics return aggregates with a minimum bucket size of 5.

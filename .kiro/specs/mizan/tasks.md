@@ -43,7 +43,7 @@ Phases:
   Commit: `feat(db): add matching, publishing and analytics RPCs` | R2.2, R3.3, R5.8, R7.4
 - [ ] T13 Structural seed only: narrative category taxonomy and `platform_limits` rows. Add a CI check that `seed.sql` contains no inserts into claims, events, scholars, or metrics tables.
   Commit: `chore(db): add structural seed and zero-dummy-data guard` | NFR-2
-- [ ] T14 pgTAP suite for the RLS matrix and constraints (anon denied everywhere non-public, draft invisibility, role escalation blocked, direct claim insert blocked, ikhtilafi minimum perspectives, alert dedupe, audit immutability) and `scripts/check-rls.ts` that fails when any `public` table lacks forced RLS. Wire into CI.
+- [ ] T14 pgTAP suite for the RLS matrix and constraints (anon denied everywhere non-public, draft invisibility, role escalation blocked, direct claim insert blocked, ikhtilafi minimum perspectives, alert dedupe, audit immutability) and `scripts/check-rls.mjs` that fails when any `public` table lacks RLS. Wire into CI.
   Commit: `test(db): add pgTAP RLS matrix and RLS coverage check` | NFR-3
 
 ## Phase 2: Identity, Super Admin and Scholar Studio

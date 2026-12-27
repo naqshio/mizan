@@ -20,7 +20,7 @@ Format: EARS ("WHEN / WHILE / IF ... THE SYSTEM SHALL ..."). Feature IDs (A01, F
 
 - NFR-1 THE SYSTEM SHALL run at Rs 0 recurring cost using Vercel Hobby, Supabase Free, GitHub Actions free minutes, and free-tier AI quotas.
 - NFR-2 THE SYSTEM SHALL display only data read from PostgreSQL. WHEN a table has no rows THE SYSTEM SHALL display `0` or an explanatory empty state. No hardcoded metrics, mock claims, or placeholder testimonials are permitted.
-- NFR-3 THE SYSTEM SHALL enable and force RLS on every `public` table, with default deny.
+- NFR-3 THE SYSTEM SHALL enable RLS on every `public` table, with default deny.
 - NFR-4 THE SYSTEM SHALL meet WCAG 2.2 AA, including full keyboard operation and `prefers-reduced-motion` support.
 - NFR-5 THE SYSTEM SHALL meet LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1 on mobile 4G, and keep animation at 60 fps by animating only `transform` and `opacity`.
 - NFR-6 THE SYSTEM SHALL validate every API request and response with Zod and return RFC 9457 problem+json errors.

@@ -60,7 +60,7 @@ mizan/
     config.toml              enable_signup = false
     migrations/              timestamped SQL
     tests/                   pgTAP RLS tests
-  scripts/                   check-rls.ts, bootstrap-super-admin.ts
+  scripts/                   check-rls.mjs, bootstrap-super-admin.ts
   .github/workflows/         ci.yml, autonomous-scanner.yml
   .kiro/{steering,specs}/
 ```

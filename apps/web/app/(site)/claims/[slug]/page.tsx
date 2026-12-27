@@ -8,6 +8,7 @@ import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
 import { NarrativePanels } from "@/components/claim/NarrativePanels";
 import { ScholarBadge } from "@/components/claim/ScholarBadge";
 import { SourceCard } from "@/components/claim/SourceCard";
+import { ReadAloudButton } from "@/components/ui/ReadAloudButton";
 import { TranslationsPanel } from "@/components/claim/TranslationsPanel";
 import { Timeline } from "@/components/timeline/Timeline";
 import { listTimeline } from "@/lib/claims/timeline";
@@ -73,6 +74,7 @@ export default async function ClaimPage({ params }: Props) {
         <p dir="auto" className="text-xl leading-relaxed text-ivory">
           {claimSummaryText(claim, lang)}
         </p>
+        <ReadAloudButton text={`${claim.claim_text}. ${claimSummaryText(claim, lang)}`} lang={lang} label="Listen / Read aloud" />
         {scholar ? (
           <p className="text-sm text-mist">
             Verified by{" "}
@@ -87,6 +89,7 @@ export default async function ClaimPage({ params }: Props) {
 
       {claim.viral_fragment && claim.source_passage && claim.fragment_start !== null && claim.fragment_end !== null ? (
         <MissingContextDiff
+          lang={lang}
           viralFragment={claim.viral_fragment}
           sourcePassage={claim.source_passage}
           fragmentStart={claim.fragment_start}

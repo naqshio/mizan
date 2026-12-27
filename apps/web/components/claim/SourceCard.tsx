@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Language } from "@mizan/shared";
+import { ReadAloudButton } from "@/components/ui/ReadAloudButton";
 import { pickText } from "@/lib/claims/localize";
 import type { PrimarySourceRow } from "@/lib/claims/repo";
 
@@ -34,6 +35,10 @@ export function SourceCard({ source, lang, note }: { source: PrimarySourceRow; l
           {translation}
         </p>
       ) : null}
+      <div className="flex flex-wrap gap-3">
+        <ReadAloudButton text={source.text_original} lang={source.language} label="Listen to the original" />
+        {translation ? <ReadAloudButton text={translation} lang={lang} label="Listen to the translation" /> : null}
+      </div>
       {source.kind === "hadith" ? (
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div>

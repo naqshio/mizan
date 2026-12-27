@@ -1,7 +1,9 @@
 import { diffWords, isVerbatimCut } from "@/lib/diff/words";
+import { ReadAloudButton } from "@/components/ui/ReadAloudButton";
 import { splitPassage } from "@/lib/story/segments";
 
 interface Props {
+  lang?: string;
   viralFragment: string;
   sourcePassage: string;
   fragmentStart: number;
@@ -14,7 +16,7 @@ interface Props {
  * (R2.10): striped crimson = what circulated, dotted gold underline = context that was cut,
  * emerald box = the matching words in the original.
  */
-export function MissingContextDiff({ viralFragment, sourcePassage, fragmentStart, fragmentEnd, reference }: Props) {
+export function MissingContextDiff({ lang = "en", viralFragment, sourcePassage, fragmentStart, fragmentEnd, reference }: Props) {
   const { before, fragment, after } = splitPassage(sourcePassage, fragmentStart, fragmentEnd);
   const ops = diffWords(fragment, viralFragment);
   const verbatim = isVerbatimCut(ops);
@@ -79,6 +81,11 @@ export function MissingContextDiff({ viralFragment, sourcePassage, fragmentStart
           </p>
         </figure>
       </div>
+      <ReadAloudButton
+        lang={lang}
+        label="Listen / Read aloud"
+        text={`What circulated: ${viralFragment}. The complete source${reference ? `, ${reference}` : ""}: ${sourcePassage}`}
+      />
       <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-mist" aria-label="Legend">
         <li><span aria-hidden="true" className="me-2 inline-block h-3 w-6 bg-[repeating-linear-gradient(135deg,rgba(240,106,106,0.6)_0_3px,transparent_3px_6px)] align-middle" />Circulated text</li>
         <li><span aria-hidden="true" className="me-2 inline-block h-3 w-6 border-b-2 border-dotted border-gold align-middle" />Context that was cut</li>

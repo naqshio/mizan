@@ -6,6 +6,7 @@ import { SCHOOLS, VERDICTS } from "@mizan/shared/constants";
 import type { PrimarySourceSummary, PublishClaimRawInput, School } from "@mizan/shared";
 import { SCHOOL_LABELS, VERDICT_LABELS } from "@/lib/labels";
 import { slugFromText } from "@/lib/slug";
+import { ReadAloudButton } from "@/components/ui/ReadAloudButton";
 import { CitationPicker } from "./CitationPicker";
 
 interface Perspective {
@@ -178,6 +179,14 @@ export function Studio({ alertId, initialText, categories }: StudioProps) {
         </div>
         <label className={label} htmlFor="st-summary">Verified response (English)</label>
         <textarea id="st-summary" dir="auto" className={input} rows={5} value={summary} onChange={(e) => setSummary(e.target.value)} required minLength={8} />
+        {summary.trim().length >= 8 ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-gold/50 bg-obsidian p-4" aria-label="Public preview">
+            <p className="text-xs uppercase tracking-widest text-gold">Preview · {VERDICT_LABELS[verdict]}</p>
+            <p dir="auto" className="font-serif text-lg text-ivory">{claimText}</p>
+            <p dir="auto" className="text-ivory">{summary}</p>
+            <ReadAloudButton text={`${claimText}. ${summary}`} lang="en" label="Listen / Read aloud" />
+          </div>
+        ) : null}
         {claimClass === "muttafiqa" ? (
           <fieldset className="flex flex-col gap-2">
             <legend className={label}>Schools in agreement</legend>

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { StoryStage } from "./StoryStage";
 import { StoryIntro } from "./StoryIntro";
 import { Scene01Forward } from "./scenes/Scene01Forward";
+import { Scene02Echo } from "./scenes/Scene02Echo";
 
 const StoryCanvas = dynamic(() => import("./StoryCanvas"), { ssr: false, loading: () => null });
 
@@ -13,6 +14,7 @@ export function Story() {
     <StoryStage canvas={(mode) => (mode === "motion3d" ? <StoryCanvas /> : null)}>
       <StoryIntro />
       <Scene01Forward />
+      <Scene02Echo />
     </StoryStage>
   );
 }

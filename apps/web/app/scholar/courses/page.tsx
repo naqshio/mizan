@@ -13,8 +13,7 @@ const Row = z.object({
 });
 
 export default async function ScholarCoursesPage() {
-  const user = await requireRole("scholar");
-  const supabase = await createServerSupabase();
+  const [user, supabase] = await Promise.all([requireRole("scholar"), createServerSupabase()]);
   if (!supabase) return <NotConfigured feature="Course authoring" />;
   const { data } = await supabase.from("courses").select("id, slug, title, status, lessons(id)").eq("author_id", user.id).order("created_at", { ascending: false });
   const courses = z.array(Row).catch([]).parse(data);

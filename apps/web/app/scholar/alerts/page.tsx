@@ -13,8 +13,7 @@ const ORIGIN_LABELS: Record<AlertRow["origin"], string> = {
 };
 
 export default async function AlertsPage() {
-  const user = await requireRole("scholar");
-  const supabase = await createServerSupabase();
+  const [user, supabase] = await Promise.all([requireRole("scholar"), createServerSupabase()]);
   if (!supabase) return <NotConfigured feature="The alert queue" />;
 
   let alerts: AlertRow[] = [];

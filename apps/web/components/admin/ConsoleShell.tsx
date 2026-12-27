@@ -35,7 +35,7 @@ export function ConsoleShell({
             <ul className="flex flex-wrap gap-1">
               {nav.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm text-ivory hover:bg-line">
+                  <Link href={item.href} prefetch={true} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm text-ivory hover:bg-line">
                     {item.label}
                   </Link>
                 </li>

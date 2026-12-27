@@ -2,13 +2,15 @@ import "server-only";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { getPublicEnv } from "@/lib/env";
 
 /**
  * Request-scoped client bound to the signed-in user's session. RLS applies as that user.
- * Returns null when Supabase is not configured.
+ * Returns null when Supabase is not configured. Memoized per request with React `cache`, so a
+ * layout and its page share one client.
  */
-export async function createServerSupabase(): Promise<SupabaseClient | null> {
+export const createServerSupabase = cache(async function createServerSupabase(): Promise<SupabaseClient | null> {
   const env = getPublicEnv();
   if (!env) return null;
   const store = await cookies();
@@ -26,7 +28,7 @@ export async function createServerSupabase(): Promise<SupabaseClient | null> {
       },
     },
   });
-}
+});
 
 /** Stateless anon client for public reads (published content, aggregate RPCs). */
 export function createAnonSupabase(): SupabaseClient | null {

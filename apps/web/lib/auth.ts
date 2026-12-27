@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -24,16 +25,22 @@ export interface SessionUser {
   mustChangePassword: boolean;
 }
 
-/** The signed-in user with their profile, or null (signed out, inactive or Supabase not configured). */
-export async function getSessionUser(): Promise<SessionUser | null> {
+/**
+ * The signed-in user with their profile, or null (signed out, inactive or Supabase not configured).
+ * Memoized per request: the console layout and the page it wraps resolve the session once.
+ * getClaims() verifies the JWT signature locally when the project uses asymmetric signing keys
+ * and falls back to the Auth server otherwise.
+ */
+export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   const supabase = await createServerSupabase();
   if (!supabase) return null;
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return null;
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims.sub;
+  if (!userId) return null;
   const { data } = await supabase
     .from("profiles")
     .select("id, role, full_name, email, is_active, must_change_password")
-    .eq("id", auth.user.id)
+    .eq("id", userId)
     .maybeSingle();
   const parsed = ProfileRow.safeParse(data);
   if (!parsed.success || !parsed.data.is_active) return null;
@@ -45,7 +52,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     isActive: parsed.data.is_active,
     mustChangePassword: parsed.data.must_change_password,
   };
-}
+});
 
 export function hasRole(user: Pick<SessionUser, "role"> | null, required: AppRole): boolean {
   if (!user) return false;

@@ -17,8 +17,7 @@ export default async function ScholarDashboardPage({
 }) {
   const params = await searchParams;
   const window = DashboardWindow.catch("24h").parse(params.window);
-  const user = await requireRole("scholar");
-  const supabase = await createServerSupabase();
+  const [user, supabase] = await Promise.all([requireRole("scholar"), createServerSupabase()]);
   const [result, replies, myReplies, alerts, contributions] = await Promise.all([
     loadDashboard(window),
     supabase ? recentReplies(supabase, window) : Promise.resolve([]),

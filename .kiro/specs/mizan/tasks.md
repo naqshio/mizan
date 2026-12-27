@@ -17,7 +17,7 @@ Phases:
 
 ## Phase 1: Foundation and Data
 
-- [ ] T01 Scaffold pnpm monorepo (`apps/web`, `packages/shared`, `workers/scanner`, `extension`, `supabase`), root `tsconfig.base.json` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`.
+- [ ] T01 Scaffold pnpm monorepo (`apps/web`, `packages/shared`, `workers/scanner`, `extension`, `supabase`), root `tsconfig.base.json` with `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`.
   Commit: `chore(infra): scaffold pnpm monorepo with strict TypeScript base` | NFR-7
 - [ ] T02 Initialize Next.js 15 App Router app with Tailwind CSS, ESLint, Prettier, and `import "server-only"` lint rule.
   Commit: `feat(web): initialize Next.js 15 app with Tailwind and lint rules` | NFR-7

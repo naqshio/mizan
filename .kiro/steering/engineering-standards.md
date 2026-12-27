@@ -14,7 +14,7 @@ Applies to every change in this repository. Product: MIZAN by NAQSHIO ("Engineer
 
 ## Code
 
-- TypeScript `strict: true`, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. No `any` without a comment justifying it.
+- TypeScript `strict: true`, plus `noUncheckedIndexedAccess` and `noImplicitOverride`. (`exactOptionalPropertyTypes` is off: it conflicts with cookie and React prop typings in Next/Supabase libraries.) No `any` without a comment justifying it.
 - Every API route validates input (params, query, body, headers) with Zod and validates its response shape before returning. Shared schemas live in `packages/shared`.
 - Supabase types are generated (`supabase gen types`), never hand-edited.
 - Parameterized queries only. No string-built SQL.

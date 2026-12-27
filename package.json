@@ -14,7 +14,8 @@
     "build": "pnpm -r --if-present build",
     "check:auth": "node scripts/check-auth-config.mjs",
     "check:seed": "node scripts/check-seed.mjs",
-    "check:rls": "node scripts/check-rls.mjs"
+    "check:rls": "node scripts/check-rls.mjs",
+    "generate:types": "pnpm --filter @mizan/shared generate:types"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

@@ -66,3 +66,18 @@ jobs:
         run: supabase db start
       - name: pgTAP
         run: supabase test db
+      - name: generate database types
+        run: supabase gen types typescript --local --schema public > "$RUNNER_TEMP/db.types.ts"
+      - name: type drift check
+        # Active once packages/shared/src/db.types.ts is committed (run `pnpm generate:types` locally,
+        # or download the artifact below). Until then the generated file is only published.
+        run: |
+          if [ -f packages/shared/src/db.types.ts ]; then
+            diff -u packages/shared/src/db.types.ts "$RUNNER_TEMP/db.types.ts"
+          else
+            echo "db.types.ts not committed yet; skipping drift check"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-types
+          path: ${{ runner.temp }}/db.types.ts

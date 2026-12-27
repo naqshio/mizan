@@ -5,6 +5,7 @@ import { Slug } from "@mizan/shared";
 import { FiqhPerspectives } from "@/components/claim/FiqhPerspectives";
 import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
 import { ScholarBadge } from "@/components/claim/ScholarBadge";
+import { SourceCard } from "@/components/claim/SourceCard";
 import { NotConfigured } from "@/components/ui/states";
 import { claimSummaryText, claimUrls, getPublishedClaim } from "@/lib/claims/repo";
 import { getLocale } from "@/lib/i18n/server";
@@ -84,6 +85,13 @@ export default async function ClaimPage({ params }: Props) {
       ) : null}
 
       <FiqhPerspectives claim={claim} lang={lang} />
+
+      <section aria-labelledby="sources-heading" className="flex flex-col gap-4">
+        <h2 id="sources-heading" className="font-serif text-2xl text-ivory">
+          Primary sources
+        </h2>
+        {claim.citations.map((c) => (c.source ? <SourceCard key={c.source.id} source={c.source} lang={lang} note={c.note} /> : null))}
+      </section>
 
       <section aria-labelledby="verification-heading" className="flex flex-col gap-4">
         <h2 id="verification-heading" className="font-serif text-2xl text-ivory">

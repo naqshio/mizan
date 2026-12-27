@@ -12,6 +12,7 @@ const NAV = [
   { href: "/scholar/sources", label: "Primary sources" },
   { href: "/scholar/studio", label: "Studio" },
   { href: "/scholar/translations", label: "Translations" },
+  { href: "/scholar/courses", label: "Courses" },
 ];
 
 export default async function ScholarLayout({ children }: { children: ReactNode }) {

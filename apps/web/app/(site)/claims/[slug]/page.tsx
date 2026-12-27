@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Slug } from "@mizan/shared";
 import { FiqhPerspectives } from "@/components/claim/FiqhPerspectives";
 import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
+import { ScholarBadge } from "@/components/claim/ScholarBadge";
 import { NotConfigured } from "@/components/ui/states";
 import { claimSummaryText, claimUrls, getPublishedClaim } from "@/lib/claims/repo";
 import { getLocale } from "@/lib/i18n/server";
@@ -83,6 +84,27 @@ export default async function ClaimPage({ params }: Props) {
       ) : null}
 
       <FiqhPerspectives claim={claim} lang={lang} />
+
+      <section aria-labelledby="verification-heading" className="flex flex-col gap-4">
+        <h2 id="verification-heading" className="font-serif text-2xl text-ivory">
+          Verification
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {claim.author ? <ScholarBadge scholar={claim.author} role="Author" /> : null}
+          {claim.approver && claim.approver.id !== claim.author?.id ? <ScholarBadge scholar={claim.approver} role="Approved by" /> : null}
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <a href={claimUrls(claim.slug).cardUrl} className="inline-flex min-h-11 items-center rounded-full bg-gold px-5 font-semibold text-obsidian">
+            Download evidence card
+          </a>
+          <a href={`${claimUrls(claim.slug).cardUrl}?format=portrait`} className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-ivory">
+            Portrait (stories)
+          </a>
+          <a href={`${claimUrls(claim.slug).cardUrl}?format=svg`} className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-ivory">
+            SVG
+          </a>
+        </div>
+      </section>
     </article>
   );
 }

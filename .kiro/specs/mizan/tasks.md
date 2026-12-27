@@ -188,7 +188,7 @@ Phases:
   Commit: `feat(worker): add Instagram Reels adapter` | R5.3
 - [ ] T77 TikTok adapter on Playwright base.
   Commit: `feat(worker): add TikTok adapter` | R5.3
-- [ ] T78 `autonomous-scanner.yml` workflow (30 min cron, concurrency, dispatch with dry-run, timeout), retention purge, and telemetry write. Run once in `DRY_RUN` and record the real result.
+- [ ] T78 `autonomous-scanner.yml` workflow (30 min cron, concurrency, dispatch with dry-run, timeout), retention purge, and telemetry write. Scheduled runs stay in `DRY_RUN` until the `SCANNER_DRY_RUN` repository variable is set to `false`; the first real dry run happens once secrets are configured.
   Commit: `ci(worker): add 30-minute autonomous scanner workflow` | R5.1, R5.10, R5.12
 - [ ] T79 Chrome/Edge MV3 extension (`/extension`): manifest, context-menu lookup, popup, build script, privacy notes, and embeddable Shadow DOM citation widget with docs.
   Commit: `feat(ext): add MV3 quick-lookup extension and citation widget` | R2.37, R2.38

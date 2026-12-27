@@ -5,3 +5,4 @@ export * from "./schemas/forms";
 export * from "./schemas/analytics";
 export * from "./crypto";
 export * from "./schemas/sources";
+export * from "./normalize";

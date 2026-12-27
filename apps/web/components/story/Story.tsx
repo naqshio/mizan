@@ -26,15 +26,15 @@ export function Story({ example, overview, live }: StoryProps) {
   return (
     // LazyMotion + `m` keeps the animation runtime small in the initial bundle.
     <LazyMotion features={domAnimation} strict>
-    <StoryStage canvas={(mode) => (mode === "motion3d" ? <StoryCanvas /> : null)}>
-      <StoryIntro />
-      <Scene01Forward />
-      <Scene02Echo />
-      <Scene03MissingLine example={example} />
-      <Scene04HumanCost />
-      <Scene05Evidence overview={overview} live={live} />
-      <Scene06YourTurn />
-    </StoryStage>
+      <StoryStage canvas={(mode) => (mode === "motion3d" ? <StoryCanvas /> : null)}>
+        <StoryIntro />
+        <Scene01Forward />
+        <Scene02Echo />
+        <Scene03MissingLine example={example} />
+        <Scene04HumanCost />
+        <Scene05Evidence overview={overview} live={live} />
+        <Scene06YourTurn />
+      </StoryStage>
     </LazyMotion>
   );
 }

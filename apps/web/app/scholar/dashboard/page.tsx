@@ -2,7 +2,13 @@ import { DashboardWindow } from "@mizan/shared";
 import { WINDOW_LABELS, WindowFilter } from "@/components/scholar/WindowFilter";
 import { StatCard } from "@/components/ui/StatCard";
 import { ErrorNotice, NotConfigured } from "@/components/ui/states";
+import { ContributionsSection, QueuePreview, RepliesSection } from "@/components/scholar/DashboardSections";
+import { RealtimeRefresh } from "@/components/scholar/RealtimeRefresh";
+import { requireRole } from "@/lib/auth";
+import { myContributions, recentReplies } from "@/lib/scholar/activity";
+import { listOpenAlerts } from "@/lib/scholar/alerts";
 import { loadDashboard } from "@/lib/scholar/dashboard";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 export default async function ScholarDashboardPage({
   searchParams,
@@ -11,10 +17,19 @@ export default async function ScholarDashboardPage({
 }) {
   const params = await searchParams;
   const window = DashboardWindow.catch("24h").parse(params.window);
-  const result = await loadDashboard(window);
+  const user = await requireRole("scholar");
+  const supabase = await createServerSupabase();
+  const [result, replies, myReplies, alerts, contributions] = await Promise.all([
+    loadDashboard(window),
+    supabase ? recentReplies(supabase, window) : Promise.resolve([]),
+    supabase ? recentReplies(supabase, window, { authorId: user.id, limit: 10 }) : Promise.resolve([]),
+    supabase ? listOpenAlerts(supabase, 5).catch(() => []) : Promise.resolve([]),
+    supabase ? myContributions(supabase, user.id, window) : Promise.resolve([]),
+  ]);
 
   return (
     <div className="flex flex-col gap-8">
+      <RealtimeRefresh table="scholar_alerts" channel="scholar-dashboard" />
       <header className="flex flex-col gap-4">
         <div>
           <h1 className="font-serif text-3xl">Dashboard</h1>
@@ -51,6 +66,14 @@ export default async function ScholarDashboardPage({
               <StatCard label="Replies using your verdicts" value={result.data.my_downstream_replies} />
             </div>
           </section>
+          <div className="grid gap-8 lg:grid-cols-2">
+            <RepliesSection replies={replies} title="Auto-replies sent" empty="No auto-replies in this period" />
+            <QueuePreview alerts={alerts} />
+          </div>
+          <div className="grid gap-8 lg:grid-cols-2">
+            <ContributionsSection rows={contributions} />
+            <RepliesSection replies={myReplies} title="Replies that used your verdicts" empty="None of your verdicts were used in this period" />
+          </div>
         </>
       ) : null}
     </div>

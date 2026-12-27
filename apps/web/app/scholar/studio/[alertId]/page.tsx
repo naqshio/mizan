@@ -11,8 +11,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 export default async function StudioAlertPage({ params }: { params: Promise<{ alertId: string }> }) {
   const { alertId } = await params;
   if (!z.string().uuid().safeParse(alertId).success) notFound();
-  const user = await requireRole("scholar");
-  const supabase = await createServerSupabase();
+  const [user, supabase] = await Promise.all([requireRole("scholar"), createServerSupabase()]);
   if (!supabase) return <NotConfigured feature="The studio" />;
   const [alert, categories] = await Promise.all([getAlert(supabase, alertId), listCategories(supabase)]);
   if (!alert) notFound();

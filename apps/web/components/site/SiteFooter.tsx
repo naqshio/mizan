@@ -16,7 +16,7 @@ export function SiteFooter({ t }: { t: Messages }) {
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <li><Link href="/report" className="text-ivory hover:text-gold">{t["nav.report"]}</Link></li>
             <li><Link href="/developers" className="text-ivory hover:text-gold">{t["footer.api"]}</Link></li>
-            <li><Link href="/developers#extension" className="text-ivory hover:text-gold">{t["footer.extension"]}</Link></li>
+            <li><Link href="/extension" className="text-ivory hover:text-gold">{t["footer.extension"]}</Link></li>
             <li><Link href="/login" className="text-ivory hover:text-gold">{t["footer.scholars"]}</Link></li>
           </ul>
         </nav>

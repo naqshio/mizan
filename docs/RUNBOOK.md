@@ -18,7 +18,9 @@
 
 ## 2. Vercel (Hobby)
 
-Root directory `apps/web`. Environment variables:
+Root directory `apps/web`. `apps/web/vercel.json` pins functions to `sin1` (Singapore), next to a Supabase project in `ap-southeast-1`. If the database lives in another region, change `regions` to the matching Vercel region; a cross-region pair adds a full network round trip to every query.
+
+Environment variables:
 
 | Variable | Scope | Notes |
 |---|---|---|

@@ -1,15 +1,8 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { z } from "zod";
-import { decideAccess, requiredRoleFor, type AccessProfile } from "@/lib/access";
+import { decideSessionAccess, requiredRoleFor } from "@/lib/access";
 import { getPublicEnv } from "@/lib/env";
 import { buildCsp, generateNonce } from "@/lib/security/csp";
-
-const ProfileRow = z.object({
-  role: z.enum(["super_admin", "scholar"]),
-  is_active: z.boolean(),
-  must_change_password: z.boolean(),
-});
 
 function withSecurity(res: NextResponse, csp: string): NextResponse {
   res.headers.set("content-security-policy", csp);
@@ -22,6 +15,13 @@ function redirectKeepingCookies(from: NextResponse | null, request: NextRequest,
   return withSecurity(redirect, csp);
 }
 
+/**
+ * Per-request work is kept to the minimum so navigation stays fast:
+ * - public pages: CSP nonce only, no Supabase call at all
+ * - protected pages: one getClaims() (local JWT verification with asymmetric keys, refreshing the
+ *   session cookie when it has expired). No profile query: role, active status and the forced
+ *   password change are enforced by the console layouts and by RLS.
+ */
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const path = request.nextUrl.pathname;
   const env = getPublicEnv();
@@ -41,7 +41,13 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
   }
 
   const isProtected = requiredRoleFor(path) !== null;
-  if (!env) return isProtected ? redirectKeepingCookies(null, request, "/login?e=not-configured", csp) : next();
+  if (!isProtected) return next();
+  if (!env) return redirectKeepingCookies(null, request, "/login?e=not-configured", csp);
+
+  // Fast path: no Supabase auth cookie means no session, so skip the client entirely.
+  if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
+    return redirectKeepingCookies(null, request, `/login?next=${encodeURIComponent(path)}`, csp);
+  }
 
   let response = next();
   const supabase = createServerClient(env.supabaseUrl, env.supabaseAnonKey, {
@@ -57,20 +63,8 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     },
   });
 
-  // Refreshes the session cookie on every request; getUser() validates the JWT with Supabase Auth.
-  const { data } = await supabase.auth.getUser();
-  if (!isProtected) return response;
-
-  let profile: AccessProfile | null = null;
-  if (data.user) {
-    const { data: row } = await supabase.from("profiles").select("role, is_active, must_change_password").eq("id", data.user.id).maybeSingle();
-    const parsed = ProfileRow.safeParse(row);
-    if (parsed.success) {
-      profile = { role: parsed.data.role, isActive: parsed.data.is_active, mustChangePassword: parsed.data.must_change_password };
-    }
-  }
-
-  const decision = decideAccess(path, Boolean(data.user), profile);
+  const { data } = await supabase.auth.getClaims();
+  const decision = decideSessionAccess(path, Boolean(data?.claims.sub));
   return decision.action === "allow" ? response : redirectKeepingCookies(response, request, decision.to, csp);
 }
 

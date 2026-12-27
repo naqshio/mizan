@@ -7,7 +7,7 @@ const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta
 const serverOnlyModules = ["@/lib/supabase/admin", "@/lib/env.server", "@/lib/ai/*"];
 
 const config = [
-  { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },
+  { ignores: [".next/**", "node_modules/**", "next-env.d.ts", "lib/extension/bundle.generated.ts", "scripts/**"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {

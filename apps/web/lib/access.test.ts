@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideAccess, homeFor, safeNextPath, type AccessProfile } from "./access";
+import { decideAccess, decideSessionAccess, homeFor, safeNextPath, type AccessProfile } from "./access";
 
 const scholar: AccessProfile = { role: "scholar", isActive: true, mustChangePassword: false };
 const admin: AccessProfile = { role: "super_admin", isActive: true, mustChangePassword: false };
@@ -61,5 +61,17 @@ describe("post-login destination", () => {
   it("honors an explicit safe return path for either role", () => {
     expect(safeNextPath("/scholar/alerts", "super_admin")).toBe("/scholar/alerts");
     expect(safeNextPath("//evil.example", "super_admin")).toBe("/admin");
+  });
+});
+
+describe("decideSessionAccess", () => {
+  it("never needs a session on public paths", () => {
+    expect(decideSessionAccess("/", false)).toEqual({ action: "allow" });
+  });
+  it("redirects signed-out visitors away from protected paths", () => {
+    expect(decideSessionAccess("/admin/reports", false)).toEqual({ action: "redirect", to: "/login?next=%2Fadmin%2Freports" });
+  });
+  it("lets any session through; layouts check the role", () => {
+    expect(decideSessionAccess("/admin", true)).toEqual({ action: "allow" });
   });
 });

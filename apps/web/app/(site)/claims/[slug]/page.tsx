@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { Slug } from "@mizan/shared";
 import { FiqhPerspectives } from "@/components/claim/FiqhPerspectives";
 import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
 import { NarrativePanels } from "@/components/claim/NarrativePanels";
 import { ScholarBadge } from "@/components/claim/ScholarBadge";
 import { SourceCard } from "@/components/claim/SourceCard";
+import { ReadAloudButton } from "@/components/ui/ReadAloudButton";
 import { TranslationsPanel } from "@/components/claim/TranslationsPanel";
 import { Timeline } from "@/components/timeline/Timeline";
 import { listTimeline } from "@/lib/claims/timeline";
@@ -20,11 +22,12 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
 
-async function load(slug: string) {
+/** Shared by generateMetadata and the page, so the claim is fetched once per request. */
+const load = cache(async (slug: string) => {
   if (!Slug.safeParse(slug).success) return null;
   const supabase = createAnonSupabase();
   return supabase ? getPublishedClaim(supabase, slug) : undefined;
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -46,11 +49,14 @@ export default async function ClaimPage({ params }: Props) {
   const claim = await load(slug);
   if (claim === undefined) return <NotConfigured feature="Claim pages" />;
   if (!claim) notFound();
-  const { lang, t } = await getLocale();
+
   const scholar = claim.approver ?? claim.author;
   const firstReference = claim.citations[0]?.source?.reference ?? null;
   const supabase = createAnonSupabase();
-  const timeline = supabase ? await listTimeline(supabase, { claimId: claim.id, limit: 50 }) : [];
+  const [{ lang, t }, timeline] = await Promise.all([
+    getLocale(),
+    supabase ? listTimeline(supabase, { claimId: claim.id, limit: 50 }) : Promise.resolve([]),
+  ]);
 
   return (
     <article className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-16">
@@ -68,6 +74,7 @@ export default async function ClaimPage({ params }: Props) {
         <p dir="auto" className="text-xl leading-relaxed text-ivory">
           {claimSummaryText(claim, lang)}
         </p>
+        <ReadAloudButton text={`${claim.claim_text}. ${claimSummaryText(claim, lang)}`} lang={lang} label="Listen / Read aloud" />
         {scholar ? (
           <p className="text-sm text-mist">
             Verified by{" "}
@@ -82,6 +89,7 @@ export default async function ClaimPage({ params }: Props) {
 
       {claim.viral_fragment && claim.source_passage && claim.fragment_start !== null && claim.fragment_end !== null ? (
         <MissingContextDiff
+          lang={lang}
           viralFragment={claim.viral_fragment}
           sourcePassage={claim.source_passage}
           fragmentStart={claim.fragment_start}

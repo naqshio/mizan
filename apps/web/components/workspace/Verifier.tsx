@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import type { VerifyResponse } from "@mizan/shared";
+import { ReadAloudButton } from "@/components/ui/ReadAloudButton";
 import { VERDICT_LABELS } from "@/lib/labels";
 
 export interface VerifierLabels {
@@ -21,7 +22,7 @@ type State =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "result"; data: VerifyResponse };
+  | { kind: "result"; data: VerifyResponse; lang: string };
 
 const URL_ONLY = /^https?:\/\/\S+$/i;
 
@@ -58,7 +59,7 @@ function ConfidenceAudit({ data }: { data: VerifyResponse }) {
   );
 }
 
-function Result({ data, labels }: { data: VerifyResponse; labels: VerifierLabels }) {
+function Result({ data, labels, lang }: { data: VerifyResponse; labels: VerifierLabels; lang: string }) {
   const claim = data.claim;
   const statusLabel =
     data.status === "matched" ? labels.matched : data.status === "possible_match" ? labels.possible : data.status === "paused" ? labels.paused : labels.unknown;
@@ -87,6 +88,7 @@ function Result({ data, labels }: { data: VerifyResponse; labels: VerifierLabels
           <p dir="auto" className="leading-relaxed text-ivory">
             {claim.summary}
           </p>
+          <ReadAloudButton text={`${claim.claimText}. ${claim.summary}`} lang={lang} label="Listen / Read aloud" />
           {claim.approvedBy ? (
             <p className="text-sm text-mist">
               Verified by{" "}
@@ -120,6 +122,9 @@ function Result({ data, labels }: { data: VerifyResponse; labels: VerifierLabels
       ) : (
         <div className="rounded-xl border border-dashed border-line p-6">
           <p className="text-ivory">{data.status === "paused" ? labels.paused : labels.unknownBody}</p>
+          <div className="mt-3">
+            <ReadAloudButton text={data.status === "paused" ? labels.paused : labels.unknownBody} lang={lang} label="Listen / Read aloud" />
+          </div>
           {data.candidates.length > 0 ? (
             <div className="mt-4">
               <p className="text-sm text-mist">Related published claims:</p>
@@ -166,7 +171,7 @@ export function Verifier({ labels }: { labels: VerifierLabels }) {
         setState({ kind: "error", message: problem.detail ?? problem.title ?? "Verification failed. Try again." });
         return;
       }
-      setState({ kind: "result", data: body as VerifyResponse });
+      setState({ kind: "result", data: body as VerifyResponse, lang: document.documentElement.lang || "en" });
     } catch {
       setState({ kind: "error", message: "Network error. Check your connection and try again." });
     }
@@ -205,7 +210,7 @@ export function Verifier({ labels }: { labels: VerifierLabels }) {
             {state.message}
           </p>
         ) : null}
-        {state.kind === "result" ? <Result data={state.data} labels={labels} /> : null}
+        {state.kind === "result" ? <Result data={state.data} labels={labels} lang={state.lang} /> : null}
       </div>
     </div>
   );

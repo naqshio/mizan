@@ -17,8 +17,7 @@ const Pending = z.object({
 const Held = z.object({ id: z.string().uuid(), sample_text: z.string(), claimed_until: z.string().nullable() });
 
 export default async function StudioIndex() {
-  const user = await requireRole("scholar");
-  const supabase = await createServerSupabase();
+  const [user, supabase] = await Promise.all([requireRole("scholar"), createServerSupabase()]);
   if (!supabase) return <NotConfigured feature="The studio" />;
   const [pendingRes, heldRes] = await Promise.all([
     supabase

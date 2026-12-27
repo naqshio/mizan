@@ -42,6 +42,16 @@ test("the verify API validates input with problem+json", async ({ request }) => 
   expect(res.headers()["content-type"]).toContain("application/problem+json");
 });
 
+test("the extension downloads as a valid zip", async ({ request }) => {
+  const res = await request.get("/api/extension/download");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("application/zip");
+  expect(res.headers()["content-disposition"]).toContain("mizan-chrome-extension.zip");
+  const body = await res.body();
+  expect(body.subarray(0, 4).toString("hex")).toBe("504b0304");
+  expect(body.includes(Buffer.from("manifest.json"))).toBe(true);
+});
+
 test("the OpenAPI document is published", async ({ request }) => {
   const res = await request.get("/api/v1/openapi.json");
   expect(res.ok()).toBe(true);

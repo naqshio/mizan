@@ -26,6 +26,7 @@ jobs:
       # No lockfile is committed yet; switch to --frozen-lockfile once pnpm-lock.yaml lands.
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm check:auth
+      - run: pnpm check:seed
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test

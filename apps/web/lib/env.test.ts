@@ -15,14 +15,17 @@ describe("parsePublicEnv", () => {
   });
 });
 
+/** Partial environments for tests; ProcessEnv requires NODE_ENV in @types/node. */
+const testEnv = (vars: Record<string, string>): NodeJS.ProcessEnv => ({ NODE_ENV: "test", ...vars }) as unknown as NodeJS.ProcessEnv;
+
 describe("readServerEnv", () => {
   it("returns null for missing secrets", () => {
-    expect(readServerEnv("CARD_SECRET", {})).toBeNull();
+    expect(readServerEnv("CARD_SECRET", testEnv({}))).toBeNull();
   });
   it("rejects weak card secrets", () => {
-    expect(readServerEnv("CARD_SECRET", { CARD_SECRET: "short" })).toBeNull();
+    expect(readServerEnv("CARD_SECRET", testEnv({ CARD_SECRET: "short" }))).toBeNull();
   });
   it("coerces numeric budgets", () => {
-    expect(readServerEnv("AI_DAILY_TOKEN_BUDGET", { AI_DAILY_TOKEN_BUDGET: "50000" })).toBe(50000);
+    expect(readServerEnv("AI_DAILY_TOKEN_BUDGET", testEnv({ AI_DAILY_TOKEN_BUDGET: "50000" }))).toBe(50000);
   });
 });

@@ -18,7 +18,7 @@ const NAV = [
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await requireRole("super_admin");
   return (
-    <ConsoleShell title="Super Admin Console" user={user} nav={NAV}>
+    <ConsoleShell title="MIZAN Super Admin Console" user={user} nav={NAV}>
       {children}
     </ConsoleShell>
   );

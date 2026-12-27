@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { FormState } from "@/components/ui/form";
 import { safeNextPath } from "@/lib/access";
+import { AppRole } from "@/lib/auth";
 import { failure, fieldErrorsFrom, formString } from "@/lib/forms";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -24,14 +25,18 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   const supabase = await createServerSupabase();
   if (!supabase) return failure("Sign-in is not available: the database is not configured yet.");
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
   // One generic message for every failure, so the form does not reveal which accounts exist.
-  if (error) return failure("Email or password is incorrect.");
+  if (error || !data.user) return failure("Email or password is incorrect.");
 
-  redirect(safeNextPath(parsed.data.next));
+  // Role decides the default landing page: Super Admin Console or Scholar Dashboard.
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+  const role = AppRole.safeParse((profile as { role?: unknown } | null)?.role);
+
+  redirect(safeNextPath(parsed.data.next, role.success ? role.data : null));
 }
 
 export async function signOut(): Promise<void> {

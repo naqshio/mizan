@@ -19,7 +19,7 @@ export default async function ScholarLayout({ children }: { children: ReactNode 
   const user = await requireRole("scholar");
   const nav = user.role === "super_admin" ? [...NAV, { href: "/admin", label: "Admin" }] : NAV;
   return (
-    <ConsoleShell title="Scholar Dashboard" user={user} nav={nav}>
+    <ConsoleShell title={user.role === "super_admin" ? "MIZAN Super Admin Console" : "MIZAN Scholar Dashboard"} user={user} nav={nav}>
       {children}
     </ConsoleShell>
   );

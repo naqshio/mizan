@@ -25,7 +25,7 @@ test("text-only mode stays under 50 KB with no scripts or images", async ({ requ
 
 test("login has no public sign-up", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Scholar sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "MIZAN Governance & Scholar Sign In" })).toBeVisible();
   await expect(page.getByText(/sign up|register|create account/i)).toHaveCount(0);
 });
 

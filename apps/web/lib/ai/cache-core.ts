@@ -1,6 +1,6 @@
-import { matchKey, sha256Hex } from "@mizan/shared";
+import { cacheKey, type CacheTask } from "@mizan/shared";
 
-export type CacheTask = "embedding" | "translation" | "script" | "claim_split" | "counter_narrative";
+export { cacheKey, type CacheTask };
 
 export interface CacheEntry {
   key: string;
@@ -22,10 +22,6 @@ export interface CacheStore {
 export interface Embedder {
   model: string;
   embed(text: string): Promise<{ vector: number[] }>;
-}
-
-export async function cacheKey(task: CacheTask, model: string, input: string): Promise<string> {
-  return sha256Hex(`${task}|${model}|${matchKey(input)}`);
 }
 
 export interface CachedEmbedding {

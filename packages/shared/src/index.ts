@@ -9,3 +9,4 @@ export * from "./normalize";
 export * from "./ai/providers";
 export * from "./match";
 export * from "./schemas/claims";
+export * from "./ai/cache-key";

@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { loadConfig } from "./config";
+
+const base = {
+  SUPABASE_URL: "https://abc.supabase.co",
+  SUPABASE_SERVICE_ROLE_KEY: "x".repeat(40),
+  AUTHOR_HASH_SALT: "s".repeat(20),
+  MIZAN_SITE_URL: "https://mizan.example/",
+};
+
+describe("loadConfig", () => {
+  it("reports missing core settings instead of throwing", () => {
+    const r = loadConfig({});
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.missing).toEqual(expect.arrayContaining(["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]));
+  });
+  it("parses flags, trims the site URL and normalizes self handles", () => {
+    const r = loadConfig({ ...base, DRY_RUN: "true", SELF_HANDLES: "@MizanVerified, mizan_bot" });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.config.DRY_RUN).toBe(true);
+      expect(r.config.MIZAN_SITE_URL).toBe("https://mizan.example");
+      expect(r.config.SELF_HANDLES).toEqual(["mizanverified", "mizan_bot"]);
+      expect(r.config.YOUTUBE_API_KEY).toBeUndefined();
+    }
+  });
+});

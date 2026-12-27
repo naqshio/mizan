@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { decideAccess, safeNextPath, type AccessProfile } from "./access";
+
+const scholar: AccessProfile = { role: "scholar", isActive: true, mustChangePassword: false };
+const admin: AccessProfile = { role: "super_admin", isActive: true, mustChangePassword: false };
+
+describe("decideAccess", () => {
+  it("allows public paths without a session", () => {
+    expect(decideAccess("/", false, null)).toEqual({ action: "allow" });
+    expect(decideAccess("/engineering", false, null)).toEqual({ action: "allow" });
+  });
+  it("sends anonymous users to login with a return path", () => {
+    expect(decideAccess("/scholar/dashboard", false, null)).toEqual({
+      action: "redirect",
+      to: "/login?next=%2Fscholar%2Fdashboard",
+    });
+  });
+  it("blocks scholars from the admin console", () => {
+    expect(decideAccess("/admin", true, scholar)).toEqual({ action: "redirect", to: "/" });
+  });
+  it("lets the super admin into both areas", () => {
+    expect(decideAccess("/admin/scholars", true, admin)).toEqual({ action: "allow" });
+    expect(decideAccess("/scholar/dashboard", true, admin)).toEqual({ action: "allow" });
+  });
+  it("rejects inactive accounts", () => {
+    expect(decideAccess("/scholar/dashboard", true, { ...scholar, isActive: false })).toEqual({
+      action: "redirect",
+      to: "/login?e=inactive",
+    });
+  });
+  it("forces a password change first", () => {
+    const fresh = { ...scholar, mustChangePassword: true };
+    expect(decideAccess("/scholar/dashboard", true, fresh)).toEqual({ action: "redirect", to: "/account/password" });
+    expect(decideAccess("/account/password", true, fresh)).toEqual({ action: "allow" });
+  });
+  it("does not treat lookalike paths as protected", () => {
+    expect(decideAccess("/administrator", false, null)).toEqual({ action: "allow" });
+  });
+});
+
+describe("safeNextPath", () => {
+  it("rejects protocol-relative and absolute URLs", () => {
+    expect(safeNextPath("//evil.example")).toBe("/scholar/dashboard");
+    expect(safeNextPath("https://evil.example")).toBe("/scholar/dashboard");
+    expect(safeNextPath("/\\evil.example")).toBe("/scholar/dashboard");
+  });
+  it("keeps same-origin paths", () => {
+    expect(safeNextPath("/admin")).toBe("/admin");
+  });
+});

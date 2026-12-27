@@ -1,0 +1,45 @@
+{
+  "name": "mizan",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MIZAN by NAQSHIO: primary-source verification platform",
+  "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build",
+    "check:auth": "node scripts/check-auth-config.mjs",
+    "check:seed": "node scripts/check-seed.mjs",
+    "check:rls": "node scripts/check-rls.mjs",
+    "generate:types": "pnpm --filter @mizan/shared generate:types",
+    "bootstrap:admin": "node scripts/bootstrap-super-admin.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "scan": "pnpm --filter @mizan/scanner start"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.2",
+    "vitest": "^2.1.8"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ],
+    "overrides": {
+      "postcss": ">=8.5.18"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-mrhx-c7xc-m3w5"
+      ]
+    }
+  }
+}

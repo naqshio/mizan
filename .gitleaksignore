@@ -1,0 +1,3 @@
+# Reviewed gitleaks findings that are not secrets. One fingerprint per line.
+# Test fixture: a fake temporary password used to exercise the provisioning rollback logic.
+ec50a287ace44202f9f1b224a07e869ec2e79a13:apps/web/lib/admin/provision.test.ts:generic-api-key:12

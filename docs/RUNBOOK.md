@@ -1,0 +1,77 @@
+# MIZAN runbook
+
+## 1. Supabase (free tier)
+
+1. Create a project. In **Authentication > Providers > Email**, disable "Allow new users to sign up"
+   (this mirrors `supabase/config.toml`, which CI checks).
+2. Apply migrations: `supabase link --project-ref <ref>` then `supabase db push`.
+3. Seed the structural taxonomy: run `supabase/seed.sql` in the SQL editor (categories and platform limits only).
+4. Bootstrap the Super Admin once:
+
+   ```bash
+   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=... \
+   SUPER_ADMIN_EMAIL=iamhamzamehraz@gmail.com SUPER_ADMIN_NAME="Hamza Mehraz" \
+   pnpm bootstrap:admin
+   ```
+
+   It prints a temporary password once. Sign in at `/login`; you are asked to change it.
+
+## 2. Vercel (Hobby)
+
+Root directory `apps/web`. Environment variables:
+
+| Variable | Scope | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | From Supabase API settings |
+| `NEXT_PUBLIC_SITE_URL` | public | Canonical https origin |
+| `SUPABASE_SERVICE_ROLE_KEY` | server | Never prefix with `NEXT_PUBLIC_` |
+| `GEMINI_API_KEY`, `GROQ_API_KEY` | server | Free tiers; Groq is the generation fallback |
+| `CARD_SECRET` | server | `openssl rand -hex 32`; rotating it invalidates printed card codes |
+| `IP_HASH_SALT` | server | `openssl rand -hex 16` |
+| `AI_DAILY_TOKEN_BUDGET` | server | Default 200000; above it MIZAN serves database-only results |
+
+## 3. Scanner (GitHub Actions)
+
+Secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTHOR_HASH_SALT`, `GEMINI_API_KEY`, and per platform:
+`YOUTUBE_API_KEY` (+ `YOUTUBE_OAUTH_CLIENT_ID/SECRET/REFRESH_TOKEN` for replies), `REDDIT_CLIENT_ID/SECRET/USERNAME/PASSWORD`,
+`BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORD`, `X_STORAGE_STATE`, `INSTAGRAM_STORAGE_STATE`, `TIKTOK_STORAGE_STATE`
+(Playwright `storageState` JSON for the @MizanVerified accounts).
+
+Variables: `MIZAN_SITE_URL`, `SELF_HANDLES` (default `MizanVerified`), `SCANNER_DRY_RUN`.
+
+Safety switches, from least to most disruptive:
+
+1. **Dry run.** Scheduled runs are dry runs until `SCANNER_DRY_RUN=false`. Dry runs record `auto_replies` rows
+   with status `dry_run` so replies can be reviewed before going live.
+2. **Per-platform pause.** `update platform_limits set paused = true, paused_reason = '...' where platform = 'x';`
+   X, Instagram and TikTok start paused. Review each platform's terms on automation before unpausing.
+3. **Reply rate.** `platform_limits.replies_per_hour` (default 6). The scanner also never replies twice to the
+   same author within 24 hours or to posts older than 72 hours.
+4. **Per-verdict clearance.** Only claims with `auto_reply_enabled = true` (set by the publishing scholar) are
+   ever used in replies.
+5. **Stop everything.** Disable the `autonomous-scanner` workflow in the Actions tab.
+
+Add scan targets as the Super Admin (SQL editor or a future admin screen):
+
+```sql
+insert into scan_targets (platform, query, category_id, created_by)
+select 'reddit', 'islam sword', id, '<super-admin-uuid>' from narrative_categories where slug = 'forced-conversion-myth';
+```
+
+Telemetry: every run writes `worker_runs`; `/engineering` shows the last 30 days.
+
+## 4. Incidents
+
+| Symptom | Check | Action |
+|---|---|---|
+| Wrong or harmful auto-reply | `auto_replies` for the URL | Pause the platform, set the claim's `auto_reply_enabled = false`, delete the reply on the platform, then correct the verdict |
+| Platform blocked (`worker_runs.stats.<platform>.blocked`) | Actions log | Leave paused for 24 h; refresh the session secret only if the account is in good standing |
+| AI paused banner on the site | `select * from ai_usage order by day desc` | Raise `AI_DAILY_TOKEN_BUDGET` or wait for the UTC day to roll over |
+| Card verification fails for all cards | `CARD_SECRET` changed | Restore the previous secret |
+| Leaked service role key | Supabase dashboard | Rotate the key, update Vercel and GitHub secrets, review `audit_log` |
+
+## 5. CI
+
+`ci.yml` runs typecheck, lint, unit tests, the Next.js build without secrets, the JS budget, gitleaks and a
+dependency audit; a database job applies migrations and runs pgTAP; an e2e job runs Playwright with axe and
+Lighthouse. `postcss` is pinned to `>=8.5.18` through a pnpm override, and the Zod advisory GHSA-mrhx-c7xc-m3w5 is ignored in `pnpm.auditConfig` until the Zod 4 migration (every schema caps collection sizes and bodies are size-limited before parsing). Once `pnpm-lock.yaml` is committed, switch installs to `--frozen-lockfile`.

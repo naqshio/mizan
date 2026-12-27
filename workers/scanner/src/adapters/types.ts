@@ -1,0 +1,55 @@
+import type { ContentKind, Platform } from "@mizan/shared";
+import type { Logger } from "../logger";
+
+/** A public post or comment found by an adapter. Author ids are hashed before storage. */
+export interface RawItem {
+  platform: Platform;
+  kind: ContentKind;
+  externalId: string;
+  url: string;
+  authorId: string;
+  authorHandle: string | null;
+  text: string;
+  lang: string | null;
+  regionCode: string | null;
+  createdAt: Date | null;
+  /** Platform-specific id the adapter needs in order to reply (comment id, post URI, ...). */
+  replyTarget: string;
+}
+
+export interface ScanTarget {
+  id: string;
+  platform: Platform;
+  query: string;
+  isHashtag: boolean;
+  categoryId: string;
+  maxItems: number;
+}
+
+export interface RunContext {
+  dryRun: boolean;
+  log: Logger;
+  /** Epoch ms after which adapters must stop starting new work. */
+  deadline: number;
+  signal: AbortSignal;
+}
+
+/** Thrown when a platform blocks us (429, CAPTCHA, login wall): the platform stops for this run (R5.4). */
+export class PlatformBlockedError extends Error {
+  constructor(
+    readonly platform: Platform,
+    readonly reason: string,
+  ) {
+    super(`${platform} blocked: ${reason}`);
+    this.name = "PlatformBlockedError";
+  }
+}
+
+export interface PlatformAdapter {
+  readonly platform: Platform;
+  /** False when credentials for this platform are not configured. */
+  readonly enabled: boolean;
+  search(target: ScanTarget, ctx: RunContext): AsyncIterable<RawItem>;
+  reply(item: RawItem, text: string, ctx: RunContext): Promise<{ url: string }>;
+  close?(): Promise<void>;
+}

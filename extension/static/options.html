@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>MIZAN settings</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>MIZAN settings</h1>
+      <form id="form">
+        <label for="origin">MIZAN address</label>
+        <input id="origin" type="url" placeholder="https://your-mizan-deployment.example" required />
+        <p class="muted">The extension only contacts this address, and only after you grant permission.</p>
+        <button type="submit">Save</button>
+      </form>
+      <p id="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

@@ -1,0 +1,76 @@
+name: autonomous-scanner
+
+# 24/7 scanner (N01, N02). Runs every 30 minutes on GitHub's servers, independent of any laptop.
+# Safety defaults:
+#   - Scheduled runs are DRY RUNS until the repository variable SCANNER_DRY_RUN is set to "false".
+#   - Browser-automated platforms (X, Instagram, TikTok) also stay paused in the platform_limits
+#     table until an admin unpauses them after reviewing each platform's terms.
+#   - Without SUPABASE secrets the job logs "not configured" and exits successfully.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Log intended replies without posting"
+        type: boolean
+        default: true
+
+concurrency:
+  group: autonomous-scanner
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.dry_run) || vars.SCANNER_DRY_RUN || 'true' }}
+      MAX_RUNTIME_MS: "900000"
+      GITHUB_SHA: ${{ github.sha }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      AUTHOR_HASH_SALT: ${{ secrets.AUTHOR_HASH_SALT }}
+      MIZAN_SITE_URL: ${{ vars.MIZAN_SITE_URL }}
+      SELF_HANDLES: ${{ vars.SELF_HANDLES || 'MizanVerified' }}
+      AI_DAILY_TOKEN_BUDGET: ${{ vars.AI_DAILY_TOKEN_BUDGET || '200000' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+      YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+      YOUTUBE_OAUTH_REFRESH_TOKEN: ${{ secrets.YOUTUBE_OAUTH_REFRESH_TOKEN }}
+      REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+      REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+      REDDIT_USERNAME: ${{ secrets.REDDIT_USERNAME }}
+      REDDIT_PASSWORD: ${{ secrets.REDDIT_PASSWORD }}
+      BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+      BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+      X_STORAGE_STATE: ${{ secrets.X_STORAGE_STATE }}
+      INSTAGRAM_STORAGE_STATE: ${{ secrets.INSTAGRAM_STORAGE_STATE }}
+      TIKTOK_STORAGE_STATE: ${{ secrets.TIKTOK_STORAGE_STATE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile --filter @mizan/scanner...
+      - name: decide whether a browser is needed
+        id: browser
+        run: |
+          if [ -n "$X_STORAGE_STATE$INSTAGRAM_STORAGE_STATE$TIKTOK_STORAGE_STATE" ]; then echo "needed=true" >> "$GITHUB_OUTPUT"; else echo "needed=false" >> "$GITHUB_OUTPUT"; fi
+      - name: cache Playwright browsers
+        if: steps.browser.outputs.needed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('workers/scanner/package.json') }}
+      - name: install Chromium
+        if: steps.browser.outputs.needed == 'true'
+        run: pnpm --filter @mizan/scanner exec playwright install --with-deps chromium
+      - name: scan
+        run: pnpm --filter @mizan/scanner start

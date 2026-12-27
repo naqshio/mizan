@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "MIZAN Quick Lookup",
+  "short_name": "MIZAN",
+  "version": "0.1.0",
+  "description": "Select text about Islam on any page and check it against scholar-verified MIZAN verdicts with primary sources.",
+  "permissions": ["activeTab", "contextMenus", "storage"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "MIZAN Quick Lookup", "default_popup": "popup.html" },
+  "options_ui": { "page": "options.html", "open_in_tab": false },
+  "minimum_chrome_version": "116"
+}

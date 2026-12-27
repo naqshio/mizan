@@ -1,7 +1,10 @@
 import type { PlatformAdapter } from "./adapters/types";
 import type { Config } from "./config";
-import type { Db } from "./db";
+import { loadLimits, type Db, type PlatformLimit } from "./db";
 import type { Logger } from "./logger";
+import { createEmbedder, scannerMatchDeps } from "./matching";
+import { createProcessor } from "./processor";
+import { createReplier } from "./replies";
 import type { ItemProcessor } from "./run";
 
 /** Platform adapters in scan order. Each adapter reports `enabled: false` without credentials. */
@@ -9,10 +12,8 @@ export function buildAdapters(_config: Config, _log: Logger): PlatformAdapter[] 
   return [];
 }
 
-export function buildProcessor(_config: Config, _db: Db, log: Logger): ItemProcessor {
-  return {
-    async process(adapter, target) {
-      log.warn("no processor configured", { platform: adapter.platform, target: target.id });
-    },
-  };
+export function buildProcessor(config: Config, db: Db, _log: Logger): ItemProcessor {
+  let limits: Promise<Map<string, PlatformLimit>> | null = null;
+  const cachedLimits = () => (limits ??= loadLimits(db));
+  return createProcessor(config, db, scannerMatchDeps(db, createEmbedder(db, config)), createReplier(config, db, cachedLimits));
 }

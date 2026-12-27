@@ -67,6 +67,8 @@ mizan/
 
 ## 2. Data model
 
+> The SQL below is the design as specified. The migrations in `supabase/migrations/` are the source of truth and refine it: extensions live in the `extensions` schema and are schema-qualified, RLS is enabled but not forced (see the steering file), `scholars.display_name` holds the public name, and extra RPCs cover rate limiting, AI usage, trigram fallback, alert release/dismissal and second-scholar approval.
+
 ER overview: `profiles 1-0..1 scholars`; `verified_claims 1-N claim_citations N-1 primary_sources`; `verified_claims 1-N claim_perspectives`; `verified_claims 1-1 claim_embeddings`; `scanned_events N-0..1 verified_claims`; `scanned_events 1-0..1 auto_replies`; `scholar_alerts N-0..1 verified_claims` (resolution).
 
 ### 2.1 Migration `0001_extensions_and_types.sql`

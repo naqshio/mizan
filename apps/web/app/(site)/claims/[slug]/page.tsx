@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Slug } from "@mizan/shared";
 import { FiqhPerspectives } from "@/components/claim/FiqhPerspectives";
 import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
+import { NarrativePanels } from "@/components/claim/NarrativePanels";
 import { ScholarBadge } from "@/components/claim/ScholarBadge";
 import { SourceCard } from "@/components/claim/SourceCard";
 import { NotConfigured } from "@/components/ui/states";
@@ -85,6 +86,8 @@ export default async function ClaimPage({ params }: Props) {
       ) : null}
 
       <FiqhPerspectives claim={claim} lang={lang} />
+
+      <NarrativePanels claim={claim} lang={lang} />
 
       <section aria-labelledby="sources-heading" className="flex flex-col gap-4">
         <h2 id="sources-heading" className="font-serif text-2xl text-ivory">

@@ -17,7 +17,8 @@
     "check:rls": "node scripts/check-rls.mjs",
     "generate:types": "pnpm --filter @mizan/shared generate:types",
     "bootstrap:admin": "node scripts/bootstrap-super-admin.mjs",
-    "check:bundle": "node scripts/check-bundle.mjs"
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "scan": "pnpm --filter @mizan/scanner start"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

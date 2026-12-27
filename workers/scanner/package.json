@@ -1,0 +1,26 @@
+{
+  "name": "@mizan/scanner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MIZAN autonomous scanner: scans public posts, auto-replies with scholar-verified evidence, queues unknown claims for scholars.",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@mizan/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.47.10",
+    "playwright": "^1.49.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "eslint": "^9.17.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

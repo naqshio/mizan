@@ -25,6 +25,7 @@ jobs:
           node-version: 22
       # No lockfile is committed yet; switch to --frozen-lockfile once pnpm-lock.yaml lands.
       - run: pnpm install --no-frozen-lockfile
+      - run: pnpm check:auth
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test

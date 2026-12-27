@@ -46,7 +46,7 @@ export type Config = z.infer<typeof ConfigSchema>;
 export type ConfigResult = { ok: true; config: Config } | { ok: false; missing: string[] };
 
 /** Parses the environment. Missing core settings are reported, never thrown, so CI can skip cleanly. */
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): ConfigResult {
+export function loadConfig(env: Record<string, string | undefined> = process.env): ConfigResult {
   const parsed = ConfigSchema.safeParse(env);
   if (parsed.success) return { ok: true, config: parsed.data };
   return { ok: false, missing: [...new Set(parsed.error.issues.map((i) => String(i.path[0] ?? "unknown")))] };

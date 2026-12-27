@@ -14,7 +14,11 @@ scholar-verified verdict, its primary sources and a link to the evidence card.
 
 The extension has no content scripts, does not read pages on its own and sends only the selected text.
 
-## Build and install
+## Install
+
+Easiest: download `mizan-chrome-extension.zip` from the `/extension` page of any MIZAN deployment, unzip it, then load the folder unpacked as below. That package already contains the site's address.
+
+## Build from source
 
 ```bash
 pnpm --filter @mizan/extension build

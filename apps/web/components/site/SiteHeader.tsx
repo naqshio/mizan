@@ -10,6 +10,7 @@ export function SiteHeader({ t, lang }: { t: Messages; lang: Language }) {
     { href: "/research", label: t["nav.research"] },
     { href: "/courses", label: t["nav.learn"] },
     { href: "/#radar", label: t["nav.radar"] },
+    { href: "/extension", label: t["nav.extension"] },
     { href: "/engineering", label: t["nav.engineering"] },
   ];
   return (

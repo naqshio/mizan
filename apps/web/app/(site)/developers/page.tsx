@@ -52,12 +52,13 @@ export default function DevelopersPage() {
           storage permissions, and contacts only the MIZAN address you approve. Source:{" "}
           <a href="https://github.com/naqshio/mizan/tree/main/extension" className="text-gold underline underline-offset-4">extension/</a>.
         </p>
-        <ol className="list-decimal ps-6 text-ivory">
-          <li>Build it with <code>pnpm --filter @mizan/extension build</code>.</li>
-          <li>Open <code>chrome://extensions</code> or <code>edge://extensions</code> and enable Developer mode.</li>
-          <li>Choose “Load unpacked” and select <code>extension/dist</code>.</li>
-          <li>Open the extension settings and enter <code>{site}</code>.</li>
-        </ol>
+        <p className="text-mist">
+          Download and install steps:{" "}
+          <a href="/extension" className="text-gold underline underline-offset-4">
+            MIZAN extension page
+          </a>
+          .
+        </p>
       </section>
     </article>
   );

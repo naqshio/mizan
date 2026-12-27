@@ -14,9 +14,9 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         {t["skip.content"]}
       </a>
       <SiteHeader t={t} lang={lang} />
-      <div id="main" tabIndex={-1} className="outline-none">
+      <main id="main" tabIndex={-1} className="outline-none">
         {children}
-      </div>
+      </main>
       <SiteFooter t={t} />
     </>
   );

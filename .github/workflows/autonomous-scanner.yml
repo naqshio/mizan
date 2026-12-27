@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || vars.SCANNER_DRY_RUN || 'true' }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.dry_run) || vars.SCANNER_DRY_RUN || 'true' }}
       MAX_RUNTIME_MS: "900000"
       GITHUB_SHA: ${{ github.sha }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

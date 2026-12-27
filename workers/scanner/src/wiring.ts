@@ -8,13 +8,14 @@ import { createReplier } from "./replies";
 import { blueskyAdapter } from "./adapters/bluesky";
 import { instagramAdapter } from "./adapters/instagram";
 import { redditAdapter } from "./adapters/reddit";
+import { tiktokAdapter } from "./adapters/tiktok";
 import { xAdapter } from "./adapters/x";
 import { youtubeAdapter } from "./adapters/youtube";
 import type { ItemProcessor } from "./run";
 
 /** Platform adapters in scan order. Each adapter reports `enabled: false` without credentials. */
 export function buildAdapters(config: Config, _log: Logger): PlatformAdapter[] {
-  return [youtubeAdapter(config), redditAdapter(config), blueskyAdapter(config), xAdapter(config), instagramAdapter(config)];
+  return [youtubeAdapter(config), redditAdapter(config), blueskyAdapter(config), xAdapter(config), instagramAdapter(config), tiktokAdapter(config)];
 }
 
 export function buildProcessor(config: Config, db: Db, _log: Logger): ItemProcessor {

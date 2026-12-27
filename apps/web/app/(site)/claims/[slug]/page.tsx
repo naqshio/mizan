@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Slug } from "@mizan/shared";
+import { FiqhPerspectives } from "@/components/claim/FiqhPerspectives";
 import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
 import { NotConfigured } from "@/components/ui/states";
 import { claimSummaryText, claimUrls, getPublishedClaim } from "@/lib/claims/repo";
@@ -80,6 +81,8 @@ export default async function ClaimPage({ params }: Props) {
           reference={firstReference}
         />
       ) : null}
+
+      <FiqhPerspectives claim={claim} lang={lang} />
     </article>
   );
 }

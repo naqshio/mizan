@@ -30,6 +30,7 @@ Environment variables:
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | server | Free tiers; Groq is the generation fallback |
 | `CARD_SECRET` | server | `openssl rand -hex 32`; rotating it invalidates printed card codes |
 | `IP_HASH_SALT` | server | `openssl rand -hex 16` |
+| `SUPABASE_JWT_SECRET` | server | Optional. Only for projects still on the legacy HS256 JWT secret: lets middleware and server components verify sessions locally. Prefer switching the project to asymmetric JWT signing keys, which needs no secret |
 | `AI_DAILY_TOKEN_BUDGET` | server | Default 200000; above it MIZAN serves database-only results |
 
 ## 3. Scanner (GitHub Actions)

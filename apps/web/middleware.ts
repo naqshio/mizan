@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { decideSessionAccess, requiredRoleFor } from "@/lib/access";
 import { getPublicEnv } from "@/lib/env";
 import { buildCsp, generateNonce } from "@/lib/security/csp";
+import { verifySessionUserId } from "@/lib/supabase/session";
 
 function withSecurity(res: NextResponse, csp: string): NextResponse {
   res.headers.set("content-security-policy", csp);
@@ -18,9 +19,9 @@ function redirectKeepingCookies(from: NextResponse | null, request: NextRequest,
 /**
  * Per-request work is kept to the minimum so navigation stays fast:
  * - public pages: CSP nonce only, no Supabase call at all
- * - protected pages: one getClaims() (local JWT verification with asymmetric keys, refreshing the
- *   session cookie when it has expired). No profile query: role, active status and the forced
- *   password change are enforced by the console layouts and by RLS.
+ * - protected pages: local session verification (no getUser() round trip; Supabase Auth is only
+ *   contacted to refresh an expired access token). No profile query: role, active status and the
+ *   forced password change are enforced by the console layouts and by RLS.
  */
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const path = request.nextUrl.pathname;
@@ -63,8 +64,8 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     },
   });
 
-  const { data } = await supabase.auth.getClaims();
-  const decision = decideSessionAccess(path, Boolean(data?.claims.sub));
+  const userId = await verifySessionUserId(supabase);
+  const decision = decideSessionAccess(path, Boolean(userId));
   return decision.action === "allow" ? response : redirectKeepingCookies(response, request, decision.to, csp);
 }
 

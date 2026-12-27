@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { verifySessionUserId } from "@/lib/supabase/session";
 
 export const AppRole = z.enum(["super_admin", "scholar"]);
 export type AppRole = z.infer<typeof AppRole>;
@@ -28,14 +29,12 @@ export interface SessionUser {
 /**
  * The signed-in user with their profile, or null (signed out, inactive or Supabase not configured).
  * Memoized per request: the console layout and the page it wraps resolve the session once.
- * getClaims() verifies the JWT signature locally when the project uses asymmetric signing keys
- * and falls back to the Auth server otherwise.
+ * The session is verified locally (see verifySessionUserId); no getUser() network call.
  */
 export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   const supabase = await createServerSupabase();
   if (!supabase) return null;
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims.sub;
+  const userId = await verifySessionUserId(supabase);
   if (!userId) return null;
   const { data } = await supabase
     .from("profiles")

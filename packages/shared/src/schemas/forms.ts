@@ -1,5 +1,8 @@
 import { z } from "zod";
+import { BUDGET_BANDS, REPORT_CATEGORIES } from "../constants";
 import { School } from "./primitives";
+
+export { BUDGET_BANDS, REPORT_CATEGORIES } from "../constants";
 
 /** Honeypot: real users never see or fill this field. */
 const Honeypot = z.string().max(0, "Invalid submission").optional();
@@ -21,7 +24,6 @@ export const ProvisionScholarInput = z.object({
 });
 export type ProvisionScholarInput = z.infer<typeof ProvisionScholarInput>;
 
-export const BUDGET_BANDS = ["under_5k", "5k_25k", "25k_100k", "over_100k", "not_sure"] as const;
 export const InquiryInput = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(254),
@@ -32,7 +34,6 @@ export const InquiryInput = z.object({
 });
 export type InquiryInput = z.infer<typeof InquiryInput>;
 
-export const REPORT_CATEGORIES = ["misinformation", "islamophobia", "fake_quote", "other"] as const;
 export const ReportInput = z.object({
   url: z.string().trim().url().max(2048).optional(),
   description: z.string().trim().min(10).max(2000),

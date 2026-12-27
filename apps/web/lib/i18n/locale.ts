@@ -1,4 +1,4 @@
-import { LANGUAGES, RTL_LANGUAGES, type Language } from "@mizan/shared";
+import { LANGUAGES, RTL_LANGUAGES, type Language } from "@mizan/shared/constants";
 
 export const LOCALE_COOKIE = "mizan-lang";
 

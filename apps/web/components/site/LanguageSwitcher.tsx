@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId } from "react";
-import { LANGUAGES, type Language } from "@mizan/shared";
+import { LANGUAGES, type Language } from "@mizan/shared/constants";
 import { LANGUAGE_NAMES, LOCALE_COOKIE } from "@/lib/i18n/locale";
 
 export function LanguageSwitcher({ current, label }: { current: Language; label: string }) {

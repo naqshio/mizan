@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { REPORT_CATEGORIES } from "@mizan/shared";
+import { REPORT_CATEGORIES } from "@mizan/shared/constants";
 
 const LABELS: Record<(typeof REPORT_CATEGORIES)[number], string> = {
   misinformation: "Misinformation about Islam",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { SCHOOLS } from "@mizan/shared";
+import { SCHOOLS } from "@mizan/shared/constants";
 import { provisionScholarAction } from "@/app/admin/scholars/new/actions";
 import { Field, FormMessage, SubmitButton, initialFormState } from "@/components/ui/form";
 import { SCHOOL_LABELS } from "@/lib/labels";

@@ -3,6 +3,7 @@ import { ScholarDashboard } from "./analytics";
 import { InquiryInput, ProvisionScholarInput } from "./forms";
 import { LocalizedText } from "./primitives";
 import { PublishClaimInput } from "./publish";
+import { PrimarySourceInput, SourceInput, sanitizeSearch } from "./sources";
 import { VerifyRequest } from "./verify";
 
 const SRC_A = "11111111-1111-4111-8111-111111111111";
@@ -128,5 +129,27 @@ describe("ScholarDashboard", () => {
       awaiting_my_approval: 0,
     });
     expect(r.scanned_total).toBe(0);
+  });
+});
+
+describe("sources", () => {
+  it("requires a license", () => {
+    expect(SourceInput.safeParse({ name: "Corpus", license: "" }).success).toBe(false);
+    expect(SourceInput.safeParse({ name: "Corpus", license: "CC BY 4.0", url: "" }).success).toBe(true);
+  });
+  it("requires surah and ayah for Quran references", () => {
+    const base = {
+      kind: "quran",
+      sourceId: SRC_A,
+      reference: "Quran 5:32",
+      workTitle: "The Quran",
+      textOriginal: "نص",
+    };
+    expect(PrimarySourceInput.safeParse(base).success).toBe(false);
+    expect(PrimarySourceInput.safeParse({ ...base, surah: "5", ayah: "32" }).success).toBe(true);
+  });
+  it("strips PostgREST filter syntax from search input", () => {
+    expect(sanitizeSearch("bukhari,1)*(or=")).toBe("bukhari 1 or");
+    expect(sanitizeSearch("Quran 5:32")).toBe("Quran 5:32");
   });
 });

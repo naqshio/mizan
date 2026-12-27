@@ -29,8 +29,16 @@ export function decideAccess(path: string, signedIn: boolean, profile: AccessPro
   return { action: "allow" };
 }
 
+/** Default landing page per role: the Super Admin Console for super admins, the dashboard for scholars. */
+export function homeFor(role: Role | null | undefined): string {
+  return role === "super_admin" ? "/admin" : "/scholar/dashboard";
+}
+
+function isSafePath(next: string | null | undefined): next is string {
+  return Boolean(next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\"));
+}
+
 /** Only allow same-origin relative paths as post-login destinations (open-redirect guard). */
-export function safeNextPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/scholar/dashboard";
-  return next;
+export function safeNextPath(next: string | null | undefined, role?: Role | null): string {
+  return isSafePath(next) ? next : homeFor(role);
 }

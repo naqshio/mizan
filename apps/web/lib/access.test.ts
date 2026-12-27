@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideAccess, safeNextPath, type AccessProfile } from "./access";
+import { decideAccess, homeFor, safeNextPath, type AccessProfile } from "./access";
 
 const scholar: AccessProfile = { role: "scholar", isActive: true, mustChangePassword: false };
 const admin: AccessProfile = { role: "super_admin", isActive: true, mustChangePassword: false };
@@ -46,5 +46,20 @@ describe("safeNextPath", () => {
   });
   it("keeps same-origin paths", () => {
     expect(safeNextPath("/admin")).toBe("/admin");
+  });
+});
+
+describe("post-login destination", () => {
+  it("sends super admins to the admin console by default", () => {
+    expect(homeFor("super_admin")).toBe("/admin");
+    expect(safeNextPath(undefined, "super_admin")).toBe("/admin");
+    expect(safeNextPath("", "super_admin")).toBe("/admin");
+  });
+  it("sends scholars to the dashboard by default", () => {
+    expect(safeNextPath(undefined, "scholar")).toBe("/scholar/dashboard");
+  });
+  it("honors an explicit safe return path for either role", () => {
+    expect(safeNextPath("/scholar/alerts", "super_admin")).toBe("/scholar/alerts");
+    expect(safeNextPath("//evil.example", "super_admin")).toBe("/admin");
   });
 });

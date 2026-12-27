@@ -9,6 +9,7 @@ export interface ProvisioningGateway {
   insertProfile(row: { id: string; full_name: string; email: string }): Promise<string | null>;
   insertScholar(row: {
     id: string;
+    display_name: string;
     title: string;
     specialization: string;
     school: string;
@@ -44,6 +45,7 @@ export async function provisionScholar(
   const slug = scholarSlug(input.fullName);
   const scholarError = await gateway.insertScholar({
     id: created.id,
+    display_name: input.fullName,
     title: input.title,
     specialization: input.specialization,
     school: input.school,

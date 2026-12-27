@@ -17,10 +17,10 @@ insert into public.profiles (id, role, full_name, email, must_change_password) v
   ('00000000-0000-0000-0000-0000000000b1', 'scholar', 'Scholar A', 'scholar-a@test.local', false),
   ('00000000-0000-0000-0000-0000000000b2', 'scholar', 'Scholar B', 'scholar-b@test.local', false);
 
-insert into public.scholars (id, title, specialization, school, institution, public_slug, created_by) values
-  ('00000000-0000-0000-0000-0000000000b1', 'Dr.', 'Hadith sciences', 'hanafi_deobandi', 'Test Institute', 'scholar-a',
+insert into public.scholars (id, display_name, title, specialization, school, institution, public_slug, created_by) values
+  ('00000000-0000-0000-0000-0000000000b1', 'Scholar A', 'Dr.', 'Hadith sciences', 'hanafi_deobandi', 'Test Institute', 'scholar-a',
    '00000000-0000-0000-0000-0000000000a1'),
-  ('00000000-0000-0000-0000-0000000000b2', 'Dr.', 'Usul al-Fiqh', 'shafii', 'Test Institute', 'scholar-b',
+  ('00000000-0000-0000-0000-0000000000b2', 'Scholar B', 'Dr.', 'Usul al-Fiqh', 'shafii', 'Test Institute', 'scholar-b',
    '00000000-0000-0000-0000-0000000000a1');
 
 insert into public.sources (id, name, license) values

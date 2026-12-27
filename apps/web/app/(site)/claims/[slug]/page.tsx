@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Slug } from "@mizan/shared";
+import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
+import { NotConfigured } from "@/components/ui/states";
+import { claimSummaryText, claimUrls, getPublishedClaim } from "@/lib/claims/repo";
+import { getLocale } from "@/lib/i18n/server";
+import { CLAIM_CLASS_LABELS, VERDICT_LABELS, formatDate } from "@/lib/labels";
+import { createAnonSupabase } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ slug: string }> };
+
+async function load(slug: string) {
+  if (!Slug.safeParse(slug).success) return null;
+  const supabase = createAnonSupabase();
+  return supabase ? getPublishedClaim(supabase, slug) : undefined;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const claim = await load(slug);
+  if (!claim) return { title: "Claim" };
+  const { cardUrl } = claimUrls(claim.slug);
+  const description = claimSummaryText(claim, "en").slice(0, 200);
+  return {
+    title: claim.claim_text.slice(0, 70),
+    description,
+    alternates: { canonical: `/claims/${claim.slug}` },
+    openGraph: { title: claim.claim_text.slice(0, 90), description, images: [{ url: cardUrl, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", images: [cardUrl] },
+  };
+}
+
+export default async function ClaimPage({ params }: Props) {
+  const { slug } = await params;
+  const claim = await load(slug);
+  if (claim === undefined) return <NotConfigured feature="Claim pages" />;
+  if (!claim) notFound();
+  const { lang } = await getLocale();
+  const scholar = claim.approver ?? claim.author;
+  const firstReference = claim.citations[0]?.source?.reference ?? null;
+
+  return (
+    <article className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-16">
+      <header className="flex flex-col gap-4">
+        <nav aria-label="Breadcrumb" className="text-sm text-mist">
+          <Link href="/#workspace" className="hover:text-gold">Workspace</Link> <span aria-hidden="true">/</span> Claim
+        </nav>
+        <p className="flex flex-wrap gap-2 text-xs uppercase tracking-widest">
+          <span className="rounded-full border border-gold px-3 py-1 text-gold">{VERDICT_LABELS[claim.verdict]}</span>
+          <span className="rounded-full border border-line px-3 py-1 text-mist">{CLAIM_CLASS_LABELS[claim.claim_class]}</span>
+        </p>
+        <h1 dir="auto" className="font-serif text-4xl leading-tight text-ivory md:text-5xl">
+          {claim.claim_text}
+        </h1>
+        <p dir="auto" className="text-xl leading-relaxed text-ivory">
+          {claimSummaryText(claim, lang)}
+        </p>
+        {scholar ? (
+          <p className="text-sm text-mist">
+            Verified by{" "}
+            <Link href={`/scholars/${scholar.public_slug}`} className="text-ivory underline-offset-4 hover:underline">
+              {scholar.title} {scholar.display_name}
+            </Link>
+            , {scholar.institution}
+            {claim.published_at ? ` · ${formatDate(claim.published_at)}` : ""}
+          </p>
+        ) : null}
+      </header>
+
+      {claim.viral_fragment && claim.source_passage && claim.fragment_start !== null && claim.fragment_end !== null ? (
+        <MissingContextDiff
+          viralFragment={claim.viral_fragment}
+          sourcePassage={claim.source_passage}
+          fragmentStart={claim.fragment_start}
+          fragmentEnd={claim.fragment_end}
+          reference={firstReference}
+        />
+      ) : null}
+    </article>
+  );
+}

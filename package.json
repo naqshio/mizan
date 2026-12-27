@@ -15,7 +15,8 @@
     "check:auth": "node scripts/check-auth-config.mjs",
     "check:seed": "node scripts/check-seed.mjs",
     "check:rls": "node scripts/check-rls.mjs",
-    "generate:types": "pnpm --filter @mizan/shared generate:types"
+    "generate:types": "pnpm --filter @mizan/shared generate:types",
+    "bootstrap:admin": "node scripts/bootstrap-super-admin.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

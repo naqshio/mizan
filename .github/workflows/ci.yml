@@ -35,6 +35,8 @@ jobs:
         run: pnpm --filter @mizan/web build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      - name: initial JS budget
+        run: pnpm check:bundle
 
   security:
     name: secret scan and dependency audit

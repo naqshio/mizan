@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
+import { m, useScroll, useTransform } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
 import { SCENE_IDS, storyState } from "@/lib/story/state";
 import { useStoryMode } from "./StoryContext";
@@ -64,9 +64,9 @@ export function SceneFrame({ index, number, title, kicker, children, aside }: Sc
   return (
     <section ref={ref} aria-labelledby={headingId} className="relative min-h-[160vh]">
       <div className="sticky top-0 flex min-h-screen items-center">
-        <motion.div style={{ opacity, y }} className="w-full will-change-transform">
+        <m.div style={{ opacity, y }} className="w-full will-change-transform">
           {content}
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );

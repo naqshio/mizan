@@ -38,7 +38,7 @@ Applies to every change in this repository. Product: MIZAN by NAQSHIO ("Engineer
 
 - WCAG 2.2 AA: text contrast >= 4.5:1 (large text >= 3:1), visible focus (2.4.11), target size >= 24x24 px (2.5.8), keyboard operable, `prefers-reduced-motion` honored.
 - Animation budget: 60 fps on a mid-range phone. Animate `transform` and `opacity` only. Cap 3D scenes at 1 draw-call budget per scene documented in code, lazy-load Three.js, and cap DPR at 2.
-- Core Web Vitals targets on 4G mobile: LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1. Initial JS for `/` <= 170 KB gzip before the 3D chunk.
+- Core Web Vitals targets on 4G mobile: LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1. Initial JS for `/`: target <= 170 KB gzip, hard cap 200 KB (CI `pnpm check:bundle`), excluding the lazy 3D chunk.
 - Palette: Obsidian `#0B1010`, Warm Gold `#D6B46E`, Deep Emerald `#075C49`. Verify contrast of every pairing before use.
 
 ## Testing and CI

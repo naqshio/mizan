@@ -16,7 +16,8 @@
     "check:seed": "node scripts/check-seed.mjs",
     "check:rls": "node scripts/check-rls.mjs",
     "generate:types": "pnpm --filter @mizan/shared generate:types",
-    "bootstrap:admin": "node scripts/bootstrap-super-admin.mjs"
+    "bootstrap:admin": "node scripts/bootstrap-super-admin.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

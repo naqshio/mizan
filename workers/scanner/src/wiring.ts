@@ -5,13 +5,14 @@ import type { Logger } from "./logger";
 import { createEmbedder, scannerMatchDeps } from "./matching";
 import { createProcessor } from "./processor";
 import { createReplier } from "./replies";
+import { blueskyAdapter } from "./adapters/bluesky";
 import { redditAdapter } from "./adapters/reddit";
 import { youtubeAdapter } from "./adapters/youtube";
 import type { ItemProcessor } from "./run";
 
 /** Platform adapters in scan order. Each adapter reports `enabled: false` without credentials. */
 export function buildAdapters(config: Config, _log: Logger): PlatformAdapter[] {
-  return [youtubeAdapter(config), redditAdapter(config)];
+  return [youtubeAdapter(config), redditAdapter(config), blueskyAdapter(config)];
 }
 
 export function buildProcessor(config: Config, db: Db, _log: Logger): ItemProcessor {

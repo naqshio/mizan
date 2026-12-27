@@ -30,7 +30,12 @@ export function SiteHeader({ t, lang }: { t: Messages; lang: Language }) {
             ))}
           </ul>
         </nav>
-        <LanguageSwitcher current={lang} label={t["nav.language"]} />
+        <div className="flex items-center gap-2">
+          <a href="/lite" className="inline-flex min-h-11 items-center rounded-full border border-line px-3 text-xs text-mist hover:text-ivory">
+            {t["nav.lowBandwidth"]}
+          </a>
+          <LanguageSwitcher current={lang} label={t["nav.language"]} />
+        </div>
       </div>
     </header>
   );

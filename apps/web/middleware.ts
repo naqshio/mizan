@@ -18,6 +18,13 @@ function redirectKeepingCookies(from: NextResponse, request: NextRequest, to: st
 
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const path = request.nextUrl.pathname;
+
+  // F18: Save-Data visitors (or those who chose text-only) get the lite page unless they opted out.
+  const lb = request.cookies.get("mizan-lb")?.value;
+  if (path === "/" && (lb === "1" || (lb !== "0" && request.headers.get("save-data") === "on"))) {
+    return NextResponse.redirect(new URL("/lite", request.url));
+  }
+
   const isProtected = requiredRoleFor(path) !== null;
   const env = getPublicEnv();
 

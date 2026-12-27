@@ -66,7 +66,7 @@ export default async function EngineeringPage() {
           Row-level security is enabled on every table and verified in CI with pgTAP. Public sign-up is disabled; scholar
           accounts are provisioned by the Super Admin. Public analytics come from aggregate-only functions.
         </p>
-        <div className="overflow-x-auto rounded-xl border border-line">
+        <div tabIndex={0} role="region" aria-label="Access by role table" className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Access by role</caption>
             <thead className="bg-ink text-mist">
@@ -129,7 +129,7 @@ export default async function EngineeringPage() {
           ))}
         </ul>
         <p className="text-sm text-mist">
-          Source code: <a href="https://github.com/naqshio/mizan" className="text-gold">github.com/naqshio/mizan</a>
+          Source code: <a href="https://github.com/naqshio/mizan" className="text-gold underline underline-offset-4">github.com/naqshio/mizan</a>
         </p>
       </section>
 

@@ -3,8 +3,13 @@ import { getSiteUrl } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Public API, widget and extension" };
 
-function Code({ children }: { children: string }) {
-  return <pre className="overflow-x-auto rounded-lg border border-line bg-ink p-4 text-sm text-ivory"><code>{children}</code></pre>;
+/** Scrollable code sample; focusable so keyboard users can scroll it (WCAG 2.1.1). */
+function Code({ children, label }: { children: string; label: string }) {
+  return (
+    <pre tabIndex={0} role="region" aria-label={label} className="overflow-x-auto rounded-lg border border-line bg-ink p-4 text-sm text-ivory">
+      <code>{children}</code>
+    </pre>
+  );
 }
 
 export default function DevelopersPage() {
@@ -22,13 +27,13 @@ export default function DevelopersPage() {
       <section aria-labelledby="api-heading" className="flex flex-col gap-4">
         <h2 id="api-heading" className="font-serif text-2xl text-ivory">Public verification API</h2>
         <p className="text-mist">
-          OpenAPI 3.1: <a href="/api/v1/openapi.json" className="text-gold">/api/v1/openapi.json</a>. Anonymous calls are
+          OpenAPI 3.1: <a href="/api/v1/openapi.json" className="text-gold underline underline-offset-4">/api/v1/openapi.json</a>. Anonymous calls are
           limited per IP. Partners can request an API key with a daily quota, sent as <code>x-api-key</code>.
         </p>
-        <Code>{`curl -X POST ${site}/api/v1/verify \\
+        <Code label="Example: verify a claim with curl">{`curl -X POST ${site}/api/v1/verify \\
   -H "content-type: application/json" \\
   -d '{"text": "Paste the viral claim here", "lang": "en"}'`}</Code>
-        <Code>{`curl ${site}/api/v1/claims?q=jihad&limit=5`}</Code>
+        <Code label="Example: search published claims with curl">{`curl ${site}/api/v1/claims?q=jihad&limit=5`}</Code>
       </section>
 
       <section aria-labelledby="widget-heading" className="flex flex-col gap-4">
@@ -36,7 +41,7 @@ export default function DevelopersPage() {
         <p className="text-mist">
           Shows a verdict with its sources and scholar inside a Shadow DOM, so your site&apos;s styles are unaffected.
         </p>
-        <Code>{`<div data-mizan-claim="your-claim-slug"></div>
+        <Code label="Example: embed the citation widget">{`<div data-mizan-claim="your-claim-slug"></div>
 <script src="${site}/widget.js" async></script>`}</Code>
       </section>
 
@@ -45,7 +50,7 @@ export default function DevelopersPage() {
         <p className="text-mist">
           Select text, right-click, choose “Verify with MIZAN”. The extension uses only the context-menu, active-tab and
           storage permissions, and contacts only the MIZAN address you approve. Source:{" "}
-          <a href="https://github.com/naqshio/mizan/tree/main/extension" className="text-gold">extension/</a>.
+          <a href="https://github.com/naqshio/mizan/tree/main/extension" className="text-gold underline underline-offset-4">extension/</a>.
         </p>
         <ol className="list-decimal ps-6 text-ivory">
           <li>Build it with <code>pnpm --filter @mizan/extension build</code>.</li>

@@ -32,8 +32,8 @@ export default async function ReelScriptPage({ searchParams }: Props) {
       {slug ? (
         <>
           <p className="text-sm text-mist">
-            Claim: <Link href={`/claims/${slug}`} className="text-gold">{slug.replace(/-/g, " ")}</Link> ·{" "}
-            <Link href="/tools/reel-script" className="text-gold">choose another</Link>
+            Claim: <Link href={`/claims/${slug}`} className="text-gold underline underline-offset-4">{slug.replace(/-/g, " ")}</Link> ·{" "}
+            <Link href="/tools/reel-script" className="text-gold underline underline-offset-4">choose another</Link>
           </p>
           <ReelScriptView slug={slug} />
         </>

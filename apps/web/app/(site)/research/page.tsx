@@ -49,7 +49,7 @@ export default async function ResearchPage({ searchParams }: Props) {
           ))}
         </ul>
         <p className="text-sm text-mist">
-          Programmatic access: <Link href="/developers" className="text-gold">Public API and OpenAPI spec</Link>.
+          Programmatic access: <Link href="/developers" className="text-gold underline underline-offset-4">Public API and OpenAPI spec</Link>.
         </p>
       </section>
 

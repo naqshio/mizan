@@ -18,6 +18,16 @@ export function requiredRoleFor(path: string): Role | "authenticated" | null {
   return null;
 }
 
+/**
+ * Edge check used by middleware: protected paths need a valid session, nothing more. Role,
+ * active status and the forced password change are enforced by the console layouts
+ * (requireRole) and by RLS, which already load the profile, so middleware never queries it.
+ */
+export function decideSessionAccess(path: string, signedIn: boolean): AccessDecision {
+  if (requiredRoleFor(path) === null || signedIn) return { action: "allow" };
+  return { action: "redirect", to: `/login?next=${encodeURIComponent(path)}` };
+}
+
 export function decideAccess(path: string, signedIn: boolean, profile: AccessProfile | null): AccessDecision {
   const required = requiredRoleFor(path);
   if (required === null) return { action: "allow" };

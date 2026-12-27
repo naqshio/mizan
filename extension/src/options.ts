@@ -4,8 +4,17 @@ const form = document.getElementById("form") as HTMLFormElement;
 const input = document.getElementById("origin") as HTMLInputElement;
 const status = document.getElementById("status") as HTMLElement;
 
-void chrome.storage.sync.get(STORAGE_ORIGIN).then((stored) => {
-  if (typeof stored[STORAGE_ORIGIN] === "string") input.value = stored[STORAGE_ORIGIN] as string;
+void chrome.storage.sync.get(STORAGE_ORIGIN).then(async (stored) => {
+  if (typeof stored[STORAGE_ORIGIN] === "string") {
+    input.value = stored[STORAGE_ORIGIN] as string;
+    return;
+  }
+  // Packages downloaded from a MIZAN site include defaults.json with that site's address.
+  const defaults: unknown = await fetch(chrome.runtime.getURL("defaults.json"))
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  const origin = typeof defaults === "object" && defaults !== null && "origin" in defaults ? normalizeOrigin(String(defaults.origin)) : null;
+  if (origin) input.value = origin;
 });
 
 form.addEventListener("submit", (e) => {

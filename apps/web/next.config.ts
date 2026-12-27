@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@mizan/shared"],
   // Lint runs as its own CI step (`pnpm lint`); avoid running it twice during build.
   eslint: { ignoreDuringBuilds: true },
+  experimental: {
+    // Client router cache: visited and prefetched pages render instantly from memory, then
+    // lib/console-cache.tsx revalidates them in the background (stale-while-revalidate).
+    staleTimes: { dynamic: 120, static: 300 },
+  },
   async headers() {
     // CSP is set per request in middleware (it needs a nonce); these apply to every response.
     const security = [

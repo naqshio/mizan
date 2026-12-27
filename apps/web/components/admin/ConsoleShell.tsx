@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ConsoleNav } from "@/lib/console-cache";
 import { SignOutButton } from "./SignOutButton";
 
 export interface NavItem {
@@ -31,17 +32,7 @@ export function ConsoleShell({
             </Link>
             <span className="text-sm text-mist">{title}</span>
           </div>
-          <nav aria-label={`${title} navigation`}>
-            <ul className="flex flex-wrap gap-1">
-              {nav.map((item) => (
-                <li key={item.href}>
-                  <Link href={item.href} prefetch={true} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm text-ivory hover:bg-line">
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <ConsoleNav items={nav} label={`${title} navigation`} />
           <div className="flex items-center gap-3">
             <span className="text-sm text-mist">
               {user.fullName} · {user.role === "super_admin" ? "Super Admin" : "Scholar"}

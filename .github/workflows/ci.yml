@@ -27,6 +27,7 @@ jobs:
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm check:auth
       - run: pnpm check:seed
+      - run: pnpm check:rls
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
@@ -51,3 +52,17 @@ jobs:
           node-version: 22
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm audit --prod --audit-level high
+
+  database:
+    name: migrations and pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: start database and apply migrations + seed
+        run: supabase db start
+      - name: pgTAP
+        run: supabase test db

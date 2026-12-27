@@ -1,0 +1,14 @@
+{
+  "name": "mizan",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MIZAN by NAQSHIO: primary-source verification platform",
+  "packageManager": "pnpm@10.12.1",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build"
+  }
+}

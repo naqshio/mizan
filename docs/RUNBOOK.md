@@ -74,4 +74,4 @@ Telemetry: every run writes `worker_runs`; `/engineering` shows the last 30 days
 
 `ci.yml` runs typecheck, lint, unit tests, the Next.js build without secrets, the JS budget, gitleaks and a
 dependency audit; a database job applies migrations and runs pgTAP; an e2e job runs Playwright with axe and
-Lighthouse. Once `pnpm-lock.yaml` is committed, switch installs to `--frozen-lockfile`.
+Lighthouse. `postcss` is pinned to `>=8.5.18` through a pnpm override, and the Zod advisory GHSA-mrhx-c7xc-m3w5 is ignored in `pnpm.auditConfig` until the Zod 4 migration (every schema caps collection sizes and bodies are size-limited before parsing). Once `pnpm-lock.yaml` is committed, switch installs to `--frozen-lockfile`.

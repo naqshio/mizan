@@ -53,6 +53,9 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --no-frozen-lockfile
+      # Blocks high and critical production advisories. One reviewed exception lives in
+      # package.json pnpm.auditConfig.ignoreGhsas: GHSA-mrhx-c7xc-m3w5 (Zod memory exhaustion),
+      # patched only in Zod 4; MIZAN caps every collection with .max() and limits body size first.
       - run: pnpm audit --prod --audit-level high
 
   database:

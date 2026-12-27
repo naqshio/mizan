@@ -7,6 +7,8 @@ import { MissingContextDiff } from "@/components/claim/MissingContextDiff";
 import { NarrativePanels } from "@/components/claim/NarrativePanels";
 import { ScholarBadge } from "@/components/claim/ScholarBadge";
 import { SourceCard } from "@/components/claim/SourceCard";
+import { Timeline } from "@/components/timeline/Timeline";
+import { listTimeline } from "@/lib/claims/timeline";
 import { NotConfigured } from "@/components/ui/states";
 import { claimSummaryText, claimUrls, getPublishedClaim } from "@/lib/claims/repo";
 import { getLocale } from "@/lib/i18n/server";
@@ -46,6 +48,8 @@ export default async function ClaimPage({ params }: Props) {
   const { lang } = await getLocale();
   const scholar = claim.approver ?? claim.author;
   const firstReference = claim.citations[0]?.source?.reference ?? null;
+  const supabase = createAnonSupabase();
+  const timeline = supabase ? await listTimeline(supabase, { claimId: claim.id, limit: 50 }) : [];
 
   return (
     <article className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-16">
@@ -95,6 +99,15 @@ export default async function ClaimPage({ params }: Props) {
         </h2>
         {claim.citations.map((c) => (c.source ? <SourceCard key={c.source.id} source={c.source} lang={lang} note={c.note} /> : null))}
       </section>
+
+      {timeline.length > 0 ? (
+        <section aria-labelledby="timeline-heading" className="flex flex-col gap-4">
+          <h2 id="timeline-heading" className="font-serif text-2xl text-ivory">
+            Historical context
+          </h2>
+          <Timeline events={timeline} lang={lang} showClaimLinks={false} />
+        </section>
+      ) : null}
 
       <section aria-labelledby="verification-heading" className="flex flex-col gap-4">
         <h2 id="verification-heading" className="font-serif text-2xl text-ivory">

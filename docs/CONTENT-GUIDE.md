@@ -42,12 +42,16 @@ In the studio:
 Publishing updates the knowledge base immediately. The scanner uses it from its next run, and future posts with
 the same claim no longer create alerts.
 
-## 3. Translations
+## 3. Starter drafts
+
+The Studio lists **Drafts awaiting review**: starter claims prepared for you, each with review notes listing the sources to attach. They are private and are never used for replies. Open one, correct the text, attach citations from licensed collections (and, for multi-perspective fiqh, add each school's position), then publish. Publishing replaces the draft.
+
+## 4. Translations
 
 **Translations** lets you request a machine translation of a published verdict. It appears on the site labelled
 "Machine translated, pending review" until a scholar edits and approves it. Only approved translations are used
 in automatic replies.
 
-## 4. Courses
+## 5. Courses
 
 **Courses** lets you write short lessons with optional quizzes. Courses stay private until you publish them.

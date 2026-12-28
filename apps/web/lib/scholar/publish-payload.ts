@@ -2,6 +2,7 @@ import type { PublishClaimInput } from "@mizan/shared";
 
 /** jsonb payload consumed by public.publish_claim (snake_case, nulls for absent optionals). */
 export interface PublishPayload {
+  draft_id: string | null;
   slug: string;
   fingerprint: string;
   claim_text: string;
@@ -41,6 +42,7 @@ export function buildPublishPayload(
   quoteFingerprints: readonly string[],
 ): PublishPayload {
   return {
+    draft_id: input.draftId ?? null,
     slug: input.slug,
     fingerprint: claimFingerprint,
     claim_text: input.claimText,
@@ -86,6 +88,8 @@ export function publishErrorProblem(code: string | undefined): { problem: "confl
     case "23503":
     case "22P02":
       return { problem: "validation", detail: "The claim does not meet the publication rules" };
+    case "P0002":
+      return { problem: "conflict", detail: "This draft was already published or removed" };
     case "42501":
       return { problem: "forbidden", detail: "You do not hold this alert or cannot publish" };
     default:

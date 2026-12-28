@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Zero-dummy-data guard: seed.sql may only contain structural rows.
+// Zero-dummy-data guard: seed.sql may only contain structural rows (taxonomy, limits, scanner queries).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const allowed = new Set(["narrative_categories", "platform_limits"]);
+const allowed = new Set(["narrative_categories", "platform_limits", "scan_targets"]);
 const sql = readFileSync(fileURLToPath(new URL("../supabase/seed.sql", import.meta.url)), "utf8")
   .replace(/--.*$/gm, "");
 

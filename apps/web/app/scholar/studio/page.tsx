@@ -3,7 +3,8 @@ import { z } from "zod";
 import { ApproveButton } from "@/components/scholar/ApproveButton";
 import { EmptyState, NotConfigured } from "@/components/ui/states";
 import { requireRole } from "@/lib/auth";
-import { formatDate } from "@/lib/labels";
+import { CLAIM_CLASS_LABELS, formatDate } from "@/lib/labels";
+import { listDrafts } from "@/lib/scholar/drafts";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const Pending = z.object({
@@ -19,7 +20,7 @@ const Held = z.object({ id: z.string().uuid(), sample_text: z.string(), claimed_
 export default async function StudioIndex() {
   const [user, supabase] = await Promise.all([requireRole("scholar"), createServerSupabase()]);
   if (!supabase) return <NotConfigured feature="The studio" />;
-  const [pendingRes, heldRes] = await Promise.all([
+  const [pendingRes, heldRes, drafts] = await Promise.all([
     supabase
       .from("verified_claims")
       .select("id, claim_text, verdict_summary, author_id, created_at, author:scholars!verified_claims_author_id_fkey(display_name)")
@@ -27,6 +28,7 @@ export default async function StudioIndex() {
       .neq("author_id", user.id)
       .order("created_at"),
     supabase.from("scholar_alerts").select("id, sample_text, claimed_until").eq("status", "claimed").eq("claimed_by", user.id),
+    listDrafts(supabase),
   ]);
   const pending = z.array(Pending).catch([]).parse(pendingRes.data);
   const held = z.array(Held).catch([]).parse(heldRes.data);
@@ -49,6 +51,20 @@ export default async function StudioIndex() {
               <Link href={`/scholar/studio/${a.id}`} className="block rounded-lg border border-line bg-ink p-4 text-ivory hover:border-gold">
                 {a.sample_text.slice(0, 200)}
                 {a.claimed_until ? <span className="block text-xs text-mist">Held until {formatDate(a.claimed_until)}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="flex flex-col gap-4" aria-labelledby="drafts-heading">
+        <h2 id="drafts-heading" className="text-lg font-semibold">Drafts awaiting review</h2>
+        {drafts.length === 0 ? <EmptyState title="No drafts">Starter drafts and saved drafts appear here until a scholar publishes them.</EmptyState> : null}
+        <ul className="flex flex-col gap-2">
+          {drafts.map((d) => (
+            <li key={d.id}>
+              <Link href={`/scholar/studio/drafts/${d.id}`} className="flex flex-col gap-1 rounded-lg border border-line bg-ink p-4 hover:border-gold">
+                <span className="text-ivory">{d.claim_text}</span>
+                <span className="text-xs text-mist">{CLAIM_CLASS_LABELS[d.claim_class]} · draft since {formatDate(d.created_at)}</span>
               </Link>
             </li>
           ))}

@@ -26,6 +26,7 @@ Applies to every change in this repository. Product: MIZAN by NAQSHIO ("Engineer
 - Every number and chart reads from PostgreSQL. Empty data renders an honest `0` or an empty state that explains what will appear and why.
 - Religious content (verdicts, citations, tafsir, hadith) is authored or approved by a verified scholar. The AI layer may draft, translate, and retrieve. It may never publish a verdict on its own and never invents a citation.
 - Test fixtures live only under `**/__fixtures__` and `supabase/tests`, and are never loaded into production databases.
+- `supabase/seed.sql` may contain structural rows and starter claims/courses as private `draft` rows for scholar review only. It never sets a published status, approval, publication date or auto-reply flag, and never seeds primary sources (they are public and need licensed text). `scripts/check-seed.mjs` enforces this.
 
 ## Database security
 

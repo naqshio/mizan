@@ -22,6 +22,8 @@ export const QuoteInput = z.object({
 export const PublishClaimInput = z
   .object({
     alertId: z.string().uuid().nullable(),
+    /** Existing draft to replace on publish (seeded starter drafts, saved drafts). */
+    draftId: z.string().uuid().optional(),
     slug: Slug,
     claimText: z.string().trim().min(8).max(4000),
     claimClass: ClaimClass,

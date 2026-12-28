@@ -27,7 +27,10 @@ const DEFAULT_SITE_URL = "http://localhost:3000";
 
 /** Canonical origin used for absolute links (cards, citations, extension). */
 export function getSiteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
   const parsed = z.string().url().safeParse(raw);
   return (parsed.success ? parsed.data : DEFAULT_SITE_URL).replace(/\/+$/, "");
 }

@@ -15,10 +15,29 @@ interface Perspective {
   citationIds: string[];
 }
 
+/** Values from an existing draft, used to prefill the studio. */
+export interface StudioDraft {
+  id: string;
+  slug: string;
+  verdict: (typeof VERDICTS)[number];
+  claimClass: "muttafiqa" | "ikhtilafi";
+  summary: string;
+  commonGround: string;
+  counterNarrative: string;
+  individualAct: boolean;
+  individualVsReligion: string;
+  viralFragment: string;
+  categoryId: string;
+  isMisconception: boolean;
+  agreeingSchools: School[];
+  reviewNotes: string | null;
+}
+
 interface StudioProps {
   alertId: string | null;
   initialText: string;
   categories: { id: string; label: string }[];
+  draft?: StudioDraft;
 }
 
 type Result = { kind: "idle" } | { kind: "busy" } | { kind: "error"; message: string } | { kind: "done"; slug: string; status: string };
@@ -30,26 +49,26 @@ const label = "text-sm font-medium text-ivory";
  * N06 "Resolve Alert and Train AI" studio. Publishing writes the verdict, citations, perspectives and
  * embedding in one transaction and closes the alert, so the scanner can answer matching posts next run.
  */
-export function Studio({ alertId, initialText, categories }: StudioProps) {
+export function Studio({ alertId, initialText, categories, draft }: StudioProps) {
   const [claimText, setClaimText] = useState(initialText);
-  const [slug, setSlug] = useState(slugFromText(initialText));
-  const [verdict, setVerdict] = useState<(typeof VERDICTS)[number]>("fabricated");
-  const [claimClass, setClaimClass] = useState<"muttafiqa" | "ikhtilafi">("muttafiqa");
-  const [summary, setSummary] = useState("");
-  const [commonGround, setCommonGround] = useState("");
-  const [agreeing, setAgreeing] = useState<School[]>([]);
+  const [slug, setSlug] = useState(draft?.slug ?? slugFromText(initialText));
+  const [verdict, setVerdict] = useState<(typeof VERDICTS)[number]>(draft?.verdict ?? "fabricated");
+  const [claimClass, setClaimClass] = useState<"muttafiqa" | "ikhtilafi">(draft?.claimClass ?? "muttafiqa");
+  const [summary, setSummary] = useState(draft?.summary ?? "");
+  const [commonGround, setCommonGround] = useState(draft?.commonGround ?? "");
+  const [agreeing, setAgreeing] = useState<School[]>(draft?.agreeingSchools ?? []);
   const [perspectives, setPerspectives] = useState<Perspective[]>([]);
   const [citations, setCitations] = useState<PrimarySourceSummary[]>([]);
-  const [counter, setCounter] = useState("");
-  const [individualAct, setIndividualAct] = useState(false);
-  const [individualText, setIndividualText] = useState("");
-  const [viralFragment, setViralFragment] = useState("");
+  const [counter, setCounter] = useState(draft?.counterNarrative ?? "");
+  const [individualAct, setIndividualAct] = useState(draft?.individualAct ?? false);
+  const [individualText, setIndividualText] = useState(draft?.individualVsReligion ?? "");
+  const [viralFragment, setViralFragment] = useState(draft?.viralFragment ?? "");
   const [sourcePassage, setSourcePassage] = useState("");
   const [range, setRange] = useState<[number, number] | null>(null);
-  const [categoryId, setCategoryId] = useState("");
+  const [categoryId, setCategoryId] = useState(draft?.categoryId ?? "");
   const [quoteAuthor, setQuoteAuthor] = useState("");
   const [quoteText, setQuoteText] = useState("");
-  const [flags, setFlags] = useState({ misconception: false, highSensitivity: false, autoReply: false });
+  const [flags, setFlags] = useState({ misconception: draft?.isMisconception ?? false, highSensitivity: false, autoReply: false });
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const [result, setResult] = useState<Result>({ kind: "idle" });
   const passageRef = useRef<HTMLTextAreaElement>(null);
@@ -81,6 +100,7 @@ export function Studio({ alertId, initialText, categories }: StudioProps) {
     setResult({ kind: "busy" });
     const payload: PublishClaimRawInput = {
       alertId,
+      ...(draft ? { draftId: draft.id } : {}),
       slug,
       claimText,
       claimClass,
@@ -133,6 +153,12 @@ export function Studio({ alertId, initialText, categories }: StudioProps) {
         void publish();
       }}
     >
+      {draft?.reviewNotes ? (
+        <aside aria-label="Review notes" className="flex flex-col gap-2 rounded-xl border border-gold/60 bg-ink p-5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-gold">Draft for scholar review: notes</p>
+          <p className="whitespace-pre-line text-sm text-ivory">{draft.reviewNotes}</p>
+        </aside>
+      ) : null}
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-2 font-serif text-xl text-ivory">1 · The claim</legend>
         <label className={label} htmlFor="st-claim">Claim as it circulates</label>

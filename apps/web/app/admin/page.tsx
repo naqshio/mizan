@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { EmptyState, ErrorNotice, NotConfigured } from "@/components/ui/states";
+import { InviteButton } from "@/components/admin/InviteButton";
 import { listScholars } from "@/lib/admin/scholars";
+import { readServerEnv } from "@/lib/env.server";
 import { SCHOOL_LABELS, formatDate } from "@/lib/labels";
 
 export default async function AdminHome() {
   const result = await listScholars();
+  const emailEnabled = readServerEnv("RESEND_API_KEY") !== null;
 
   return (
     <section aria-labelledby="scholars-heading" className="flex flex-col gap-6">
@@ -53,9 +56,14 @@ export default async function AdminHome() {
                   </td>
                   <td className="px-4 py-3 text-mist">{formatDate(s.created_at)}</td>
                   <td className="px-4 py-3">
-                    <Link href={`/admin/scholars/${s.id}`} className="text-gold underline-offset-4 hover:underline">
-                      Manage
-                    </Link>
+                    <div className="flex flex-col items-start gap-2">
+                      {s.profile?.is_active ? (
+                        <InviteButton id={s.id} name={`${s.title} ${s.profile.full_name}`} emailEnabled={emailEnabled} />
+                      ) : null}
+                      <Link href={`/admin/scholars/${s.id}`} className="text-gold underline underline-offset-4">
+                        Manage
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -25,13 +25,19 @@ Environment variables:
 | Variable | Scope | Notes |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | From Supabase API settings |
-| `NEXT_PUBLIC_SITE_URL` | public | Canonical https origin |
+| `NEXT_PUBLIC_SITE_URL` (or `NEXT_PUBLIC_APP_URL`) | public | Canonical https origin; used for card links and the sign-in link in welcome emails |
 | `SUPABASE_SERVICE_ROLE_KEY` | server | Never prefix with `NEXT_PUBLIC_` |
 | `GEMINI_API_KEY`, `GROQ_API_KEY` | server | Free tiers; Groq is the generation fallback |
 | `CARD_SECRET` | server | `openssl rand -hex 32`; rotating it invalidates printed card codes |
 | `IP_HASH_SALT` | server | `openssl rand -hex 16` |
 | `SUPABASE_JWT_SECRET` | server | Optional. Only for projects still on the legacy HS256 JWT secret: lets middleware and server components verify sessions locally. Prefer switching the project to asymmetric JWT signing keys, which needs no secret |
+| `RESEND_API_KEY` | server | Optional. Sends the scholar welcome email on provisioning and from "Send / Resend welcome email" in `/admin`. Without it the admin gets a "Copy credentials invite" button instead |
+| `RESEND_FROM_EMAIL` | server | Optional sender, e.g. `NAQSHIO × MIZAN <mizan@your-domain.com>` on a domain verified in Resend. The default `onboarding@resend.dev` only delivers to the Resend account owner's own address, so scholars will not receive it until a domain is verified |
 | `AI_DAILY_TOKEN_BUDGET` | server | Default 200000; above it MIZAN serves database-only results |
+
+### Scholar invitations
+
+Provisioning emails the welcome message (name, title, specialization, school, sign-in link, email and temporary password) when `RESEND_API_KEY` is set. Temporary passwords are never stored, so "Send / Resend welcome email" and "Copy credentials invite" both set a new temporary password and force a change at first sign-in. Every attempt is recorded in `audit_log` (`welcome_email_sent`, `welcome_email_failed`, `scholar_invite_reset`).
 
 ## 3. Scanner (GitHub Actions)
 

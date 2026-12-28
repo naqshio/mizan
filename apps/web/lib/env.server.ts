@@ -16,6 +16,9 @@ const schemas = {
   IP_HASH_SALT: secret(16),
   SUPER_ADMIN_EMAIL: z.string().email(),
   AI_DAILY_TOKEN_BUDGET: z.coerce.number().int().positive(),
+  RESEND_API_KEY: secret(10),
+  /** "Name <address@domain>" or a bare address on a domain verified in Resend. */
+  RESEND_FROM_EMAIL: z.string().trim().min(3).max(200).regex(/@/),
 } as const;
 
 export type ServerEnvKey = keyof typeof schemas;

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Config } from "../config";
 import { requestJson, jitter, type Fetch } from "./http";
-import type { PlatformAdapter, RawItem, RunContext, ScanTarget } from "./types";
+import { PlatformBlockedError, type PlatformAdapter, type RawItem, type RunContext, type ScanTarget } from "./types";
 
 const API = "https://www.googleapis.com/youtube/v3";
 
@@ -40,13 +40,26 @@ const CommentThreads = z.object({
 const TokenResponse = z.object({ access_token: z.string(), expires_in: z.number() });
 const InsertResponse = z.object({ id: z.string() });
 
+function intFromEnv(name: string, fallback: number, min: number, max: number): number {
+  const n = Number(process.env[name]);
+  return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+}
+
 /**
- * YouTube Data API v3 (official, free quota). search.list costs 100 units, so the number of
- * searches per run is capped; comment reads cost 1 unit. Replies use OAuth for @MizanVerified.
+ * YouTube Data API v3 (official, free 10,000 units/day). Each matched video yields its title and
+ * description, then its top-level comments (commentThreads.list), so claims made in comments are
+ * matched against verified_claims like any post.
+ *
+ * Quota per run with the defaults: 1 search (100 units) + up to 25 comment reads (1 unit each).
+ * At 48 runs a day that is about 6,000 units, leaving room for replies (50 units each).
+ * Videos and comments already seen in this run are skipped, so overlapping queries cost nothing.
  */
 export function youtubeAdapter(config: Config, fetchImpl?: Fetch): PlatformAdapter {
-  const maxSearches = Number(process.env.YOUTUBE_MAX_SEARCHES_PER_RUN ?? 2) || 2;
+  const maxSearches = intFromEnv("YOUTUBE_MAX_SEARCHES_PER_RUN", 1, 1, 10);
+  const commentsPerVideo = intFromEnv("YOUTUBE_COMMENTS_PER_VIDEO", 20, 1, 100);
   let searches = 0;
+  const seenVideos = new Set<string>();
+  const seenComments = new Set<string>();
   let token: { value: string; expires: number } | null = null;
 
   async function accessToken(): Promise<string> {
@@ -86,7 +99,9 @@ export function youtubeAdapter(config: Config, fetchImpl?: Fetch): PlatformAdapt
       const found = SearchResponse.parse(await requestJson("youtube", `${API}/search?${q}`, {}, fetchImpl));
       for (const v of found.items) {
         const videoId = v.id.videoId;
-        if (!videoId || Date.now() > ctx.deadline) continue;
+        if (!videoId || seenVideos.has(videoId)) continue;
+        if (Date.now() > ctx.deadline) return;
+        seenVideos.add(videoId);
         yield {
           platform: "youtube",
           kind: "video",
@@ -101,10 +116,28 @@ export function youtubeAdapter(config: Config, fetchImpl?: Fetch): PlatformAdapt
           replyTarget: `video:${videoId}`,
         };
         await jitter(400, 1200);
-        const cq = new URLSearchParams({ part: "snippet", videoId, maxResults: "20", order: "relevance", textFormat: "plainText", key: config.YOUTUBE_API_KEY });
-        const threads = CommentThreads.safeParse(await requestJson("youtube", `${API}/commentThreads?${cq}`, {}, fetchImpl).catch(() => ({ items: [] })));
+        const cq = new URLSearchParams({
+          part: "snippet",
+          videoId,
+          maxResults: String(commentsPerVideo),
+          order: "relevance",
+          textFormat: "plainText",
+          key: config.YOUTUBE_API_KEY,
+        });
+        let raw: unknown;
+        try {
+          raw = await requestJson("youtube", `${API}/commentThreads?${cq}`, {}, fetchImpl);
+        } catch (error) {
+          // Quota and rate limits stop YouTube for the run; disabled or restricted comments only skip this video.
+          if (error instanceof PlatformBlockedError) throw error;
+          ctx.log.debug("comments unavailable", { videoId, error: error instanceof Error ? error.message : String(error) });
+          continue;
+        }
+        const threads = CommentThreads.safeParse(raw);
         for (const t of threads.success ? threads.data.items : []) {
           const c = t.snippet.topLevelComment;
+          if (seenComments.has(c.id) || !c.snippet.textOriginal.trim()) continue;
+          seenComments.add(c.id);
           yield {
             platform: "youtube",
             kind: "comment",

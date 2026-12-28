@@ -17,6 +17,16 @@ export interface RunDeps {
   now?: () => number;
 }
 
+/**
+ * Starts each run at a different target (one step per 30-minute slot), so per-run caps such as
+ * YouTube's search budget cover every query over the day instead of always the first ones.
+ */
+export function rotateTargets<T>(targets: readonly T[], nowMs: number): T[] {
+  if (targets.length < 2) return [...targets];
+  const offset = Math.floor(nowMs / 1_800_000) % targets.length;
+  return [...targets.slice(offset), ...targets.slice(0, offset)];
+}
+
 export interface RunSummary {
   runId: string;
   status: "success" | "partial" | "failed";
@@ -52,7 +62,7 @@ export async function runScanner(deps: RunDeps): Promise<RunSummary> {
         continue;
       }
       const ctx: RunContext = { dryRun: deps.config.DRY_RUN, log: log.child({ platform: adapter.platform }), deadline, signal: controller.signal };
-      for (const target of targets.filter((t) => t.platform === adapter.platform)) {
+      for (const target of rotateTargets(targets.filter((t) => t.platform === adapter.platform), now())) {
         if (now() > deadline) break;
         try {
           await deps.processor.process(adapter, target, ctx, s);

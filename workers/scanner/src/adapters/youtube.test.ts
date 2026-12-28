@@ -48,4 +48,45 @@ describe("youtubeAdapter", () => {
     if (!c.ok) throw new Error("config");
     expect(youtubeAdapter(c.config).enabled).toBe(false);
   });
+
+  it("skips videos and comments already seen in this run", async () => {
+    const fetchImpl = vi.fn(async (url: string) =>
+      url.includes("/search?")
+        ? json({ items: [{ id: { videoId: "vid1234567" }, snippet: { title: "T", description: "D", channelId: "ch", channelTitle: "Chan", publishedAt: "2026-01-01T00:00:00Z" } }] })
+        : json({ items: [{ id: "th1", snippet: { topLevelComment: { id: "c1", snippet: { textOriginal: "a comment", publishedAt: "2026-01-01T00:00:00Z" } } } }] }),
+    );
+    process.env.YOUTUBE_MAX_SEARCHES_PER_RUN = "2";
+    const adapter = youtubeAdapter(cfg.config, fetchImpl);
+    delete process.env.YOUTUBE_MAX_SEARCHES_PER_RUN;
+    const first: RawItem[] = [];
+    for await (const i of adapter.search(target, ctx)) first.push(i);
+    const second: RawItem[] = [];
+    for await (const i of adapter.search({ ...target, id: "t2", query: "quran" }, ctx)) second.push(i);
+    expect(first).toHaveLength(2);
+    expect(second).toHaveLength(0);
+    expect(fetchImpl.mock.calls.filter(([u]) => String(u).includes("commentThreads"))).toHaveLength(1);
+  });
+
+  it("keeps the video when its comments are disabled", async () => {
+    const fetchImpl = vi.fn(async (url: string) =>
+      url.includes("/search?")
+        ? json({ items: [{ id: { videoId: "vid7654321" }, snippet: { title: "T", description: "D", channelId: "ch", channelTitle: "Chan", publishedAt: "2026-01-01T00:00:00Z" } }] })
+        : json({ error: { errors: [{ reason: "commentsDisabled" }], message: "The video has disabled comments." } }, 403),
+    );
+    const items: RawItem[] = [];
+    for await (const i of youtubeAdapter(cfg.config, fetchImpl).search(target, ctx)) items.push(i);
+    expect(items.map((i) => i.kind)).toEqual(["video"]);
+  });
+
+  it("stops the platform when the comment read hits the quota", async () => {
+    const fetchImpl = vi.fn(async (url: string) =>
+      url.includes("/search?")
+        ? json({ items: [{ id: { videoId: "vid1111111" }, snippet: { title: "T", description: "D", channelId: "ch", channelTitle: "Chan", publishedAt: "2026-01-01T00:00:00Z" } }] })
+        : json({ error: { errors: [{ reason: "quotaExceeded" }] } }, 403),
+    );
+    const iterate = async () => {
+      for await (const _ of youtubeAdapter(cfg.config, fetchImpl).search(target, ctx)) void _;
+    };
+    await expect(iterate()).rejects.toBeInstanceOf(PlatformBlockedError);
+  });
 });

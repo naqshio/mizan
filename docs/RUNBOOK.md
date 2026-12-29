@@ -46,6 +46,17 @@ Secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTHOR_HASH_SALT`, `GEMIN
 `BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORD`, `X_STORAGE_STATE`, `INSTAGRAM_STORAGE_STATE`, `TIKTOK_STORAGE_STATE`
 (Playwright `storageState` JSON for the @MizanVerified accounts).
 
+Exporting a browser session for X, Instagram or TikTok (run on your own computer, never in CI):
+
+```bash
+pnpm install
+pnpm --filter @mizan/scanner exec playwright install chromium   # once
+pnpm export:session x            # or instagram, tiktok
+pnpm export:session x --out x-session.json && gh secret set X_STORAGE_STATE < x-session.json && rm x-session.json
+```
+
+A visible browser opens on the login page. Log in as @MizanVerified, wait for the home feed, then press Enter in the terminal. The script checks the session cookie, keeps only that platform's cookies and storage, and prints minified `storageState` JSON (or writes it with `0600` permissions). Paste it into `X_STORAGE_STATE`, `INSTAGRAM_STORAGE_STATE` or `TIKTOK_STORAGE_STATE`. The JSON is a live login credential: never commit or share it. Sessions expire; re-export when a run reports a login wall. Exporting a session does not enable the platform: it stays paused in `platform_limits` until you unpause it.
+
 Variables: `MIZAN_SITE_URL`, `SELF_HANDLES` (default `MizanVerified`), `SCANNER_DRY_RUN`.
 
 Safety switches, from least to most disruptive:

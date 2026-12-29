@@ -2,12 +2,12 @@ import Link from "next/link";
 import { EmptyState, ErrorNotice, NotConfigured } from "@/components/ui/states";
 import { InviteButton } from "@/components/admin/InviteButton";
 import { listScholars } from "@/lib/admin/scholars";
-import { readServerEnv } from "@/lib/env.server";
+import { emailConfigured } from "@/lib/email/send";
 import { SCHOOL_LABELS, formatDate } from "@/lib/labels";
 
 export default async function AdminHome() {
   const result = await listScholars();
-  const emailEnabled = readServerEnv("RESEND_API_KEY") !== null;
+  const emailEnabled = emailConfigured();
 
   return (
     <section aria-labelledby="scholars-heading" className="flex flex-col gap-6">

@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@mizan/shared"],
   // Lint runs as its own CI step (`pnpm lint`); avoid running it twice during build.
   eslint: { ignoreDuringBuilds: true },
+  // nodemailer uses Node built-ins (net, tls); load it at runtime instead of bundling it.
+  serverExternalPackages: ["nodemailer"],
   experimental: {
     // Client router cache: visited and prefetched pages render instantly from memory, then
     // lib/console-cache.tsx revalidates them in the background (stale-while-revalidate).

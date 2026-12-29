@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { readServerEnv } from "@/lib/env.server";
+import type { EmailMessage, SendResult } from "./types";
 
 /**
  * Resend over plain fetch (no SDK). The default sender works without a verified domain but Resend
@@ -9,18 +10,11 @@ import { readServerEnv } from "@/lib/env.server";
  */
 export const DEFAULT_FROM = "NAQSHIO × MIZAN <onboarding@resend.dev>";
 
-export function emailConfigured(): boolean {
+export function resendConfigured(): boolean {
   return readServerEnv("RESEND_API_KEY") !== null;
 }
 
-export type SendResult = { ok: true; id: string } | { ok: false; error: string };
-
-export interface EmailMessage {
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-}
+export type { EmailMessage, SendResult } from "./types";
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 

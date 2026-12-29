@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { emailConfigured, sendEmail } from "@/lib/email/resend";
+import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { buildWelcomeEmail, type WelcomeEmailInput } from "@/lib/email/welcome";
 import { getSiteUrl } from "@/lib/env";
 
@@ -10,7 +10,7 @@ export function loginUrl(): string {
   return `${getSiteUrl()}/login`;
 }
 
-/** Emails the welcome message when Resend is configured, and records the attempt in audit_log. */
+/** Emails the welcome message via SMTP or Resend when configured, and records the attempt in audit_log. */
 export async function deliverWelcomeEmail(
   admin: SupabaseClient,
   actorId: string,
@@ -19,13 +19,13 @@ export async function deliverWelcomeEmail(
 ): Promise<WelcomeDelivery> {
   if (!emailConfigured()) return { status: "not-configured" };
   const mail = buildWelcomeEmail({ ...input, loginUrl: loginUrl() });
-  const result = await sendEmail({ to: input.email, ...mail });
+  const { provider, result } = await sendEmail({ to: input.email, ...mail });
   await admin.from("audit_log").insert({
     actor_id: actorId,
     action: result.ok ? "welcome_email_sent" : "welcome_email_failed",
     entity: "profiles",
     entity_id: scholarId,
-    meta: result.ok ? { provider: "resend", id: result.id } : { provider: "resend", error: result.error.slice(0, 300) },
+    meta: result.ok ? { provider, id: result.id } : { provider, error: result.error.slice(0, 300) },
   });
   return result.ok ? { status: "sent" } : { status: "failed", error: result.error };
 }

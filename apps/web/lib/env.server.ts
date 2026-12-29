@@ -17,6 +17,12 @@ const schemas = {
   SUPER_ADMIN_EMAIL: z.string().email(),
   AI_DAILY_TOKEN_BUDGET: z.coerce.number().int().positive(),
   RESEND_API_KEY: secret(10),
+  /** SMTP fallback (Gmail with an App Password by default). */
+  SMTP_HOST: z.string().trim().min(3).max(200),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535),
+  SMTP_USER: z.string().trim().email(),
+  SMTP_PASS: secret(8),
+  SMTP_FROM: z.string().trim().min(3).max(200).regex(/@/),
   /** "Name <address@domain>" or a bare address on a domain verified in Resend. */
   RESEND_FROM_EMAIL: z.string().trim().min(3).max(200).regex(/@/),
 } as const;

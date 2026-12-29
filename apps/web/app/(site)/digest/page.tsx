@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { PrintButton } from "@/components/site/PrintButton";
 import { loadDigest } from "@/lib/digest";
 import { VERDICT_LABELS, formatCount } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Weekly digest" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/digest", title: "Weekly digest", description: "A printable weekly summary of scholar-verified verdicts for mosques and community groups." });
+}
 
 export default async function DigestPage() {
   const d = await loadDigest();

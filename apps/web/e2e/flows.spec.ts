@@ -52,6 +52,30 @@ test("the extension downloads as a valid zip", async ({ request }) => {
   expect(body.includes(Buffer.from("manifest.json"))).toBe(true);
 });
 
+test("search and AI discovery files are served", async ({ request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("User-agent: GPTBot");
+  expect(robots).toContain("Disallow: /admin");
+  expect(robots).toMatch(/Sitemap: .*\/sitemap\.xml/);
+  const index = await request.get("/sitemap.xml");
+  expect(index.headers()["content-type"]).toContain("application/xml");
+  expect(await index.text()).toContain("/sitemaps/claims.xml");
+  const statics = await (await request.get("/sitemaps/static.xml")).text();
+  expect(statics).toContain('hreflang="ur"');
+  expect(statics).toContain('hreflang="x-default"');
+  expect((await request.get("/sitemaps/nope.xml")).status()).toBe(404);
+  expect(await (await request.get("/llms.txt")).text()).toMatch(/^# MIZAN/);
+});
+
+test("pages declare canonical, hreflang and structured data", async ({ page }) => {
+  await page.goto("/engineering?lang=ur");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ur");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/engineering\?lang=ur$/);
+  await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute("href", /\/engineering$/);
+  const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(JSON.parse(ld ?? "{}")["@graph"].some((n: { "@type": string }) => n["@type"] === "WebSite")).toBe(true);
+});
+
 test("the OpenAPI document is published", async ({ request }) => {
   const res = await request.get("/api/v1/openapi.json");
   expect(res.ok()).toBe(true);

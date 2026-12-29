@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 const Params = z.object({ surah: z.coerce.number().int().min(1).max(114), ayah: z.coerce.number().int().min(1).max(286) });
 const COLUMNS =
-  "id, kind, reference, work_title, author, language, text_original, text_translation, grading, grader, chain, matn, asbab_al_nuzul, surah, ayah, era_year_ce, collection:sources(name, url, license)";
+  "id, slug, kind, reference, work_title, author, language, text_original, text_translation, grading, grader, chain, matn, asbab_al_nuzul, surah, ayah, era_year_ce, collection:sources(name, url, license)";
 const MAX_COLUMNS = 3;
 
 type Props = {

@@ -17,6 +17,10 @@ import { claimSummaryText, claimUrls, getPublishedClaim } from "@/lib/claims/rep
 import { getLocale } from "@/lib/i18n/server";
 import { CLAIM_CLASS_LABELS, VERDICT_LABELS, formatDate } from "@/lib/labels";
 import { createAnonSupabase } from "@/lib/supabase/server";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { claimGraph } from "@/lib/seo/jsonld";
+import { getSiteUrl } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -32,16 +36,15 @@ const load = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const claim = await load(slug);
-  if (!claim) return { title: "Claim" };
+  if (!claim) return { title: "Claim", robots: { index: false } };
   const { cardUrl } = claimUrls(claim.slug);
-  const description = claimSummaryText(claim, "en").slice(0, 200);
-  return {
-    title: claim.claim_text.slice(0, 70),
-    description,
-    alternates: { canonical: `/claims/${claim.slug}` },
-    openGraph: { title: claim.claim_text.slice(0, 90), description, images: [{ url: cardUrl, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", images: [cardUrl] },
-  };
+  return pageMetadata({
+    path: `/claims/${claim.slug}`,
+    title: claim.claim_text.length > 70 ? `${claim.claim_text.slice(0, 67)}…` : claim.claim_text,
+    description: claimSummaryText(claim, "en").slice(0, 200),
+    image: { url: cardUrl, width: 1200, height: 630 },
+    type: "article",
+  });
 }
 
 export default async function ClaimPage({ params }: Props) {
@@ -60,6 +63,7 @@ export default async function ClaimPage({ params }: Props) {
 
   return (
     <article className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-16">
+      <JsonLd data={claimGraph(getSiteUrl(), claim, claimSummaryText(claim, lang), lang)} />
       <header className="flex flex-col gap-4">
         <nav aria-label="Breadcrumb" className="text-sm text-mist">
           <Link href="/#workspace" className="hover:text-gold">Workspace</Link> <span aria-hidden="true">/</span> Claim

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { EmptyState, NotConfigured } from "@/components/ui/states";
 import { ReelScriptView } from "@/components/tools/ReelScriptView";
@@ -7,7 +8,9 @@ import { getLocale } from "@/lib/i18n/server";
 import { createAnonSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Reel script generator" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/tools/reel-script", title: "Reel script generator", description: "Turn a scholar-verified answer into a 15, 30 or 60 second script with its source line." });
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

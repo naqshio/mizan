@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { Story } from "@/components/story/Story";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { SkipToWorkspace } from "@/components/story/SkipToWorkspace";
 import { Workspace } from "@/components/workspace/Workspace";
 import { Analytics, RANGES, type RangeKey } from "@/components/analytics/Analytics";
@@ -7,6 +9,15 @@ import { loadOverview } from "@/lib/analytics/overview";
 import { loadStoryExample } from "@/lib/story/example";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    path: "/",
+    title: "Scholar-verified answers about Islam, with primary sources",
+    description:
+      "Check viral forwards, quotes and posts about Islam against verdicts approved by named scholars, with the Quran, hadith and historical sources behind each one.",
+  });
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

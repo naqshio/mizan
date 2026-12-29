@@ -16,6 +16,7 @@ const Localized = z.record(z.string(), z.string());
 
 export const PrimarySourceRow = z.object({
   id: z.string().uuid(),
+  slug: z.string(),
   kind: SourceKind,
   reference: z.string(),
   work_title: z.string(),
@@ -82,8 +83,8 @@ export const ClaimDetail = z.object({
 });
 export type ClaimDetail = z.infer<typeof ClaimDetail>;
 
-const SOURCE_COLUMNS =
-  "id, kind, reference, work_title, author, language, text_original, text_translation, grading, grader, chain, matn, asbab_al_nuzul, surah, ayah, era_year_ce, collection:sources(name, url, license)";
+export const SOURCE_COLUMNS =
+  "id, slug, kind, reference, work_title, author, language, text_original, text_translation, grading, grader, chain, matn, asbab_al_nuzul, surah, ayah, era_year_ce, collection:sources(name, url, license)";
 const SCHOLAR_COLUMNS = "id, display_name, title, institution, school, public_slug";
 
 export const CLAIM_DETAIL_SELECT = [

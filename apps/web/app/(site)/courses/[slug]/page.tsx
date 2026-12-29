@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { getSiteUrl } from "@/lib/env";
+import { courseGraph } from "@/lib/seo/jsonld";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { notFound } from "next/navigation";
 import { CertificateClaim, CourseProgressBar, CourseProgressProvider, MarkLessonRead } from "@/components/courses/CourseProgress";
 import { LessonQuiz } from "@/components/courses/LessonQuiz";
@@ -12,13 +18,29 @@ import { createAnonSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  if (!/^[a-z0-9-]{3,90}$/.test(slug)) notFound();
+type Props = { params: Promise<{ slug: string }> };
+
+const loadCourse = cache(async (slug: string) => {
+  if (!/^[a-z0-9-]{3,90}$/.test(slug)) return null;
   const supabase = createAnonSupabase();
-  if (!supabase) return <div className="mx-auto max-w-3xl px-6 py-16"><NotConfigured feature="Courses" /></div>;
-  const [data, { lang }] = await Promise.all([getCourseWithLessons(supabase, slug), getLocale()]);
-  if (!data || data.course.status !== "published") notFound();
+  if (!supabase) return undefined;
+  const data = await getCourseWithLessons(supabase, slug);
+  return data && data.course.status === "published" ? data : null;
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const data = await loadCourse(slug);
+  if (!data) return { title: "Course", robots: { index: false } };
+  const title = pickText(data.course.title, "en");
+  return pageMetadata({ path: `/courses/${data.course.slug}`, title: `${title} · MIZAN Academy`, description: pickText(data.course.summary, "en").slice(0, 200) });
+}
+
+export default async function CoursePage({ params }: Props) {
+  const { slug } = await params;
+  const [data, { lang }] = await Promise.all([loadCourse(slug), getLocale()]);
+  if (data === undefined) return <div className="mx-auto max-w-3xl px-6 py-16"><NotConfigured feature="Courses" /></div>;
+  if (!data) notFound();
   const { course, lessons } = data;
   const title = pickText(course.title, lang);
   const hasModules = lessons.some((l) => l.module);
@@ -27,6 +49,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
   return (
     <CourseProgressProvider courseSlug={course.slug} courseTitle={title} lessonIds={lessons.map((l) => l.id)}>
       <article className="mx-auto flex max-w-3xl flex-col gap-10 px-6 py-16">
+        <JsonLd data={courseGraph(getSiteUrl(), course, lessons, title, pickText(course.summary, lang), lang)} />
         <header className="flex flex-col gap-4">
           <Link href="/courses" className="text-sm text-gold underline underline-offset-4">← All courses</Link>
           <p className="flex flex-wrap gap-2 text-xs uppercase tracking-widest">

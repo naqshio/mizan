@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { EmptyState, NotConfigured } from "@/components/ui/states";
 import { listPublishedClaims } from "@/lib/claims/list";
@@ -6,7 +7,9 @@ import { getLocale } from "@/lib/i18n/server";
 import { createAnonSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "University and student research portal" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/research", title: "Research portal", description: "Citation exports, stable permalinks and aggregate datasets of scholar-verified claims for students, researchers and journalists." });
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

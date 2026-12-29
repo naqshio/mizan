@@ -18,7 +18,14 @@ export function LanguageSwitcher({ current, label }: { current: Language; label:
         value={current}
         onChange={(e) => {
           document.cookie = `${LOCALE_COOKIE}=${e.target.value}; path=/; max-age=31536000; samesite=lax`;
-          router.refresh();
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("lang")) {
+            // On a language-pinned URL, move to the chosen language's URL.
+            url.searchParams.set("lang", e.target.value);
+            router.replace(`${url.pathname}${url.search}${url.hash}`);
+          } else {
+            router.refresh();
+          }
         }}
         className="min-h-11 rounded-full border border-line bg-ink px-3 text-sm text-ivory"
       >

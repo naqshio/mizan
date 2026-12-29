@@ -146,9 +146,9 @@ function Result({ data, labels, lang }: { data: VerifyResponse; labels: Verifier
   );
 }
 
-export function Verifier({ labels }: { labels: VerifierLabels }) {
+export function Verifier({ labels, initialText = "" }: { labels: VerifierLabels; initialText?: string }) {
   const id = useId();
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialText);
   const [state, setState] = useState<State>({ kind: "idle" });
 
   async function submit(e: FormEvent<HTMLFormElement>) {

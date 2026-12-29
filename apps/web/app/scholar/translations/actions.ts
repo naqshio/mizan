@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { FormState } from "@/components/ui/form";
 import { getSessionUser, hasRole } from "@/lib/auth";
 import { failure, formString, success } from "@/lib/forms";
+import { announcePages } from "@/lib/seo/indexnow";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const ReviewInput = z.object({
@@ -21,12 +22,17 @@ export async function reviewTranslationAction(_prev: FormState, form: FormData):
   if (!parsed.success) return failure("The translation text is required.");
   const supabase = await createServerSupabase();
   if (!supabase) return failure("Unavailable: the database is not configured.");
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("claim_translations")
     .update({ summary: parsed.data.summary, machine_translated: false, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
     .eq("claim_id", parsed.data.claimId)
-    .eq("lang", parsed.data.lang);
+    .eq("lang", parsed.data.lang)
+    .select("claim:verified_claims(slug)")
+    .maybeSingle();
   if (error) return failure("The review could not be saved.");
+  const claim = z.object({ claim: z.object({ slug: z.string() }) }).safeParse(updated);
+  // A reviewed translation changes what the claim page shows in that language.
+  if (claim.success) announcePages([`/claims/${claim.data.claim.slug}`]);
   revalidatePath("/scholar/translations");
   return success("Translation reviewed and published without the machine-translation label.");
 }

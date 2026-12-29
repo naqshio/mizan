@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { EmptyState, ErrorNotice, NotConfigured } from "@/components/ui/states";
 import { listPublishedClaims } from "@/lib/claims/list";
@@ -8,7 +9,9 @@ import { createAnonSupabase } from "@/lib/supabase/server";
 import type { ClaimListResponse } from "@mizan/shared";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Common misconceptions" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/misconceptions", title: "Common misconceptions about Islam", description: "Frequently repeated claims about Islam, each answered by a named scholar with Quran, hadith and historical sources." });
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

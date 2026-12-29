@@ -6,6 +6,7 @@ import { AiPausedError } from "@/lib/ai";
 import { getEmbedding } from "@/lib/ai/cache";
 import { toVectorLiteral } from "@/lib/ai/cache-core";
 import { ApiError } from "@/lib/api/problem";
+import { announcePages } from "@/lib/seo/indexnow";
 import { buildPublishPayload, publishErrorProblem } from "./publish-payload";
 
 export const PublishResult = z.object({
@@ -44,5 +45,8 @@ export async function publishValidatedClaim(supabase: SupabaseClient, body: Publ
     if (mapped.problem === "internal") console.error("[publish] rpc failed", error.code, error.message);
     throw new ApiError(mapped.problem, mapped.problem === "validation" ? `${mapped.detail}: ${error.message}` : mapped.detail);
   }
-  return PublishResult.parse(data);
+  const result = PublishResult.parse(data);
+  // Notify search engines once the verdict is public (high-sensitivity claims wait for approval).
+  if (result.status === "published") announcePages([`/claims/${result.slug}`, "/misconceptions"]);
+  return result;
 }

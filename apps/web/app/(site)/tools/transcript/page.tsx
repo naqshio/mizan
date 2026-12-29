@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { TranscriptAnalyzer } from "@/components/tools/TranscriptAnalyzer";
 
-export const metadata: Metadata = { title: "Video transcript claim analyzer" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/tools/transcript", title: "Video transcript claim analyzer", description: "Upload captions and check every claim in a video against scholar-verified verdicts, with timestamps." });
+}
 
 export default function TranscriptPage() {
   return (

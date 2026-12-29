@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { Timeline } from "@/components/timeline/Timeline";
 import { EmptyState, NotConfigured } from "@/components/ui/states";
 import { listTimeline } from "@/lib/claims/timeline";
@@ -6,7 +7,9 @@ import { getLocale } from "@/lib/i18n/server";
 import { createAnonSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Historical context timeline" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/timeline", title: "Historical context timeline", description: "The dated events behind verses and narrations that are often quoted without their setting." });
+}
 
 export default async function TimelinePage() {
   const supabase = createAnonSupabase();

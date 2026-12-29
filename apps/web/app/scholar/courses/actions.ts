@@ -7,6 +7,7 @@ import type { FormState } from "@/components/ui/form";
 import { getSessionUser, hasRole } from "@/lib/auth";
 import { CourseLevel, Quiz, parseQuizText } from "@/lib/courses/schema";
 import { failure, fieldErrorsFrom, formString, success } from "@/lib/forms";
+import { announcePages } from "@/lib/seo/indexnow";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 async function ctx() {
@@ -108,8 +109,15 @@ export async function publishCourseAction(_prev: FormState, form: FormData): Pro
   if (!id.success) return failure("Invalid course.");
   const { count } = await c.supabase.from("lessons").select("id", { count: "exact", head: true }).eq("course_id", id.data);
   if (!count) return failure("Add at least one lesson before publishing.");
-  const { error } = await c.supabase.from("courses").update({ status: "published", published_at: new Date().toISOString() }).eq("id", id.data);
+  const { data: published, error } = await c.supabase
+    .from("courses")
+    .update({ status: "published", published_at: new Date().toISOString() })
+    .eq("id", id.data)
+    .select("slug")
+    .maybeSingle();
   if (error) return failure("The course could not be published.");
+  const slug = z.object({ slug: z.string() }).safeParse(published);
+  if (slug.success) announcePages([`/courses/${slug.data.slug}`, "/courses"]);
   revalidatePath("/scholar/courses");
   revalidatePath("/courses");
   return success("Course published.");

@@ -5,7 +5,7 @@
 1. Create a project. In **Authentication > Providers > Email**, disable "Allow new users to sign up"
    (this mirrors `supabase/config.toml`, which CI checks).
 2. Apply migrations: `supabase link --project-ref <ref>` then `supabase db push`.
-3. Run `supabase/seed.sql` in the SQL editor. It adds the category taxonomy and platform limits, and, once the matching accounts exist, scan targets (owned by the Super Admin) and the starter drafts (8 claims and 2 courses assigned to the first active scholar). It is idempotent, so run it again after `pnpm bootstrap:admin` and after provisioning the first scholar. Drafts are private and never auto-reply: a scholar reviews them under **Studio > Drafts awaiting review**, attaches licensed sources and publishes; courses are published from **Courses** by their assigned scholar.
+3. Run `supabase/seed.sql` in the SQL editor. It adds the category taxonomy and platform limits, and, once the matching accounts exist, scan targets (owned by the Super Admin) and the starter drafts (20 claims and 6 courses, including the 4-course MIZAN Academy curriculum, assigned to the first active scholar). It is idempotent, so run it again after `pnpm bootstrap:admin` and after provisioning the first scholar. Drafts are private and never auto-reply: a scholar reviews them under **Studio > Drafts awaiting review**, attaches licensed sources and publishes; courses are published from **Courses** by their assigned scholar.
 4. Bootstrap the Super Admin once:
 
    ```bash

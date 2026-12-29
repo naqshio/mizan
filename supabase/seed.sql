@@ -246,3 +246,265 @@ When you are unsure, do not forward. Silence costs nothing; a false quote can ha
   ) as d(course_slug, position, title, body, quiz)
   join public.courses c on c.slug = d.course_slug and c.status = 'draft'
 on conflict (course_id, position) do nothing;
+
+-- ---------------------------------------------------------------------------------------------
+-- Expanded draft misconceptions (12). Same rules as the starter drafts above: private, never
+-- auto-replied, assigned to the first active scholar, idempotent on slug.
+-- ---------------------------------------------------------------------------------------------
+insert into public.verified_claims (
+  slug, fingerprint, claim_text, claim_class, status, verdict, verdict_summary, common_ground,
+  counter_narrative, individual_vs_religion, individual_act, viral_fragment, category_id,
+  is_misconception, agreeing_schools, author_id, review_notes
+)
+select d.slug,
+       encode(extensions.digest(lower(d.claim_text), 'sha256'), 'hex'),
+       d.claim_text,
+       d.claim_class::public.claim_class,
+       'draft',
+       d.verdict,
+       jsonb_build_object('en', d.summary),
+       case when d.common_ground is null then null else jsonb_build_object('en', d.common_ground) end,
+       case when d.counter is null then null else jsonb_build_object('en', d.counter) end,
+       case when d.ivr is null then null else jsonb_build_object('en', d.ivr) end,
+       d.individual_act,
+       d.viral_fragment,
+       c.id,
+       true,
+       '{}'::public.school_of_thought[],
+       a.id,
+       d.notes
+  from (values
+    ('jihad-means-holy-war-against-non-muslims', $d$Jihad means holy war against all non-Muslims.$d$, 'muttafiqa', 'distorted',
+     $d$Jihad means striving or exerting effort in the way of God. It includes struggling against one's own wrongdoing, striving to do good and speaking the truth. Armed jihad is one form of it, which classical law restricts to defence and legitimate war under recognised authority, with strict rules forbidding harm to non-combatants. It is not a permanent war against all non-Muslims.$d$,
+     null, $d$The word is often translated as 'holy war', a phrase that has no equivalent in the Arabic. Reading the Quran's own rules on fighting, including 2:190 and 60:8, shows limits and conditions rather than war against everyone.$d$, null, false, null, 'terrorism-conflation'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach Quran 2:190, 22:39-40 and 60:8. Add a classical definition of jihad from a licensed work and the rules on non-combatants.$d$),
+    ('allah-is-a-moon-god', $d$Allah is a moon god worshipped by Muslims instead of the God of Abraham.$d$, 'muttafiqa', 'fabricated',
+     $d$Allah is the Arabic word for God. Arabic-speaking Christians and Jews use it for God in their scriptures and prayers. The Quran describes Allah as the one God of Abraham, Moses and Jesus (2:136, 29:46) and explicitly forbids worshipping the sun or the moon (41:37).$d$,
+     null, $d$Calling the Arabic word for God a 'moon god' would also apply to the Arabic Bible. The Quran itself tells people not to prostrate to the sun or the moon but to their Creator.$d$, null, false, null, 'dehumanizing-rhetoric'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach Quran 41:37, 2:136 and 29:46. Optionally cite an Arabic Bible translation showing the word Allah, from a source with a recorded licence.$d$),
+    ('islam-forbids-women-from-education', $d$Islam forbids women from getting an education.$d$, 'muttafiqa', 'distorted',
+     $d$Islamic teaching places a high value on knowledge for men and women alike. The first word revealed in the Quran is 'Read' (96:1), and authentic hadith praise the women of Medina for seeking knowledge of their religion. Women scholars, such as Aisha, the wife of the Prophet, were major teachers of later generations. Restrictions on girls' schooling in some places today come from local politics and custom, not from the sources.$d$,
+     null, null, $d$The act: specific governments or groups that bar girls from school. The teaching: the Quran's command to read and seek knowledge, and a long history of women scholars. Policies of particular groups should not be presented as the teaching of the religion.$d$, true, null, 'women-rights-distortion'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach Quran 96:1-5 and 39:9. Attach the hadith praising the women of the Ansar for seeking knowledge (reported by Muslim; confirm wording and number). Add a source on women hadith scholars.$d$),
+    ('honour-killing-is-islamic', $d$Honour killing is permitted or required by Islam.$d$, 'muttafiqa', 'distorted',
+     $d$Honour killing is murder and is prohibited in Islamic law. The Quran forbids taking a life except by due legal process (6:151, 17:33), and no individual or family has the right to punish anyone. Even for proven crimes, Islamic law requires a court, strict evidence and judicial authority. Honour killings come from tribal and cultural practices that also occur in non-Muslim societies.$d$,
+     null, null, $d$The act: a murder committed by individuals, often justified by family or tribal 'honour'. The teaching: the Quran forbids unlawful killing and gives no individual the right to punish. Calling such a crime Islamic misrepresents the religion and the victims.$d$, true, null, 'collective-blame'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach Quran 6:151 and 17:33. Consider citing fatwas or statements by recognised scholarly bodies condemning honour killing, with dates and links.$d$),
+    ('seek-knowledge-even-in-china-is-authentic', $d$The Prophet said: 'Seek knowledge even if you have to go as far as China.'$d$, 'muttafiqa', 'unsupported',
+     $d$This saying is widely shared but hadith scholars did not accept it as an authentic statement of the Prophet. Classical critics graded its chains as weak, and some listed it among fabricated reports. The value of seeking knowledge is established by other authentic evidence, so there is no need to rely on this wording.$d$,
+     null, $d$Encouraging learning is a sound idea. Attributing a particular sentence to the Prophet without reliable evidence is not, however good the message.$d$, null, false, $d$Seek knowledge even if you have to go as far as China$d$, 'fabricated-hadith'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Record the grading with named scholars (for example al-Bayhaqi's remark on its weakness and its inclusion in collections of fabricated reports) from licensed works. Attach an authentic hadith on seeking knowledge as an alternative. Add the quote text to the fake-quote index.$d$),
+    ('quran-5-51-forbids-friendship-with-christians-and-jews', $d$Quran 5:51 forbids Muslims from being friends with Christians and Jews.$d$, 'muttafiqa', 'out_of_context',
+     $d$Many commentators explain the word awliya in 5:51 as allies or protectors in a context of war and betrayal, not personal friendship. The Quran permits Muslim men to marry women from among the People of the Book (5:5), which assumes close relationships, and commands kindness and justice toward non-Muslims who do not fight Muslims (60:8).$d$,
+     null, $d$Reading one verse about political alliances during a conflict as a ban on friendship ignores verses that allow marriage, require justice and encourage kindness toward peaceful neighbours of other faiths.$d$, null, false, $d$take not the Jews and the Christians as allies$d$, 'misquoted-verse'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach Quran 5:51, 5:5 and 60:8-9. Compare at least two classical commentaries on the meaning of awliya and the occasion of revelation of 5:51. Consider whether a multi-perspective format is more accurate.$d$),
+    ('islam-forbids-kindness-to-non-muslims', $d$Islam forbids Muslims from being kind to non-Muslims.$d$, 'muttafiqa', 'distorted',
+     $d$The Quran states that God does not forbid Muslims from being kind and just to those who have not fought them or driven them from their homes, and that God loves the just (60:8). The Prophet accepted gifts from non-Muslims and taught care for neighbours, and authentic reports describe Muslims maintaining ties with non-Muslim relatives.$d$,
+     null, $d$Kindness and justice toward peaceful neighbours of any faith are commanded, not forbidden. Verses about enemies at war describe a different situation.$d$, null, false, null, 'dehumanizing-rhetoric'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach Quran 60:8-9. Attach the hadith about Asma bint Abi Bakr maintaining ties with her non-Muslim mother (reported by al-Bukhari and Muslim; confirm wording and numbers).$d$),
+    ('sharia-means-only-harsh-punishments', $d$Sharia is just a set of harsh punishments.$d$, 'muttafiqa', 'distorted',
+     $d$Sharia refers to the whole body of Islamic guidance: worship, ethics, family life, contracts, charity and justice. The fixed criminal penalties (hudud) are a small part of it, and classical law surrounds them with very strict conditions of proof and the principle of avoiding penalties where there is doubt, which made their application rare. Most of what Muslims practise as sharia is prayer, fasting, charity and honest dealing.$d$,
+     null, $d$Describing a whole legal and ethical tradition by its rarest penalties is like describing a country's legal system only by its harshest sentences.$d$, null, false, null, 'sharia-takeover-myth'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach sources on the scope of sharia and the evidentiary conditions for hudud, including the principle of averting penalties in cases of doubt, from licensed works.$d$),
+    ('grooming-gangs-are-a-product-of-islamic-teaching', $d$Grooming gangs are a product of Islamic teaching.$d$, 'muttafiqa', 'distorted',
+     $d$Sexual abuse and exploitation are grave sins and crimes in Islam. The Quran forbids zina and all sexual exploitation (17:32, 24:33), commands protection of the vulnerable, and Islamic law punishes such crimes severely. People who commit these crimes act against their religion, and the abuse of children occurs in every community.$d$,
+     null, null, $d$The act: crimes committed by specific individuals, who must face justice and whose victims deserve protection and support. The teaching: the Quran forbids sexual exploitation and abuse. Blaming a faith or an ethnicity, including Pakistani communities, for individuals' crimes spreads hatred and does not protect any child.$d$, true, null, 'anti-pakistani-hate'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach Quran 17:32 and 24:33. Consider citing statements by Muslim scholars and organisations condemning these crimes and supporting victims. Review the wording carefully for sensitivity toward victims.$d$),
+    ('ink-of-the-scholar-holier-than-blood-of-the-martyr', $d$The Prophet said: 'The ink of the scholar is holier than the blood of the martyr.'$d$, 'muttafiqa', 'unsupported',
+     $d$This saying is popular but hadith scholars did not accept it as an authentic statement of the Prophet; critics graded it as very weak or fabricated. The virtue of scholarship is established by authentic evidence, such as the Quran's praise of those who know (39:9), without relying on this report.$d$,
+     null, $d$The message may sound noble, but attributing it to the Prophet requires reliable evidence. Authentic sources already honour knowledge.$d$, null, false, $d$The ink of the scholar is holier than the blood of the martyr$d$, 'fabricated-hadith'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Record the grading with named hadith critics from licensed works. Attach Quran 39:9 and an authentic hadith on the virtue of knowledge. Add the quote text to the fake-quote index.$d$),
+    ('islam-rejects-jesus', $d$Islam rejects Jesus.$d$, 'muttafiqa', 'distorted',
+     $d$Islam honours Jesus as one of the greatest prophets and as the Messiah. The Quran affirms his virgin birth (19:16-34), his miracles and his message, and devotes a whole surah to his mother Mary, the only woman named in the Quran. Muslims and Christians differ on his divinity and crucifixion, but belief in Jesus as a prophet is part of Muslim faith.$d$,
+     null, $d$A real theological difference about who Jesus is should not be described as rejection. Muslims are required to believe in him and to respect him.$d$, null, false, null, 'out-of-context-history'::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Attach Quran 19:16-34, 3:45-49 and 4:157. State the points of theological difference accurately and respectfully.$d$),
+    ('all-scholars-agree-mawlid-is-forbidden', $d$All scholars agree that celebrating the Prophet's birthday (Mawlid) is forbidden.$d$, 'ikhtilafi', 'distorted',
+     $d$There is no consensus. Many scholars, including much of the Barelvi tradition and numerous classical authorities, consider gatherings that commemorate the Prophet's birth with remembrance, sermons and charity to be permissible or praiseworthy. Other scholars, including many in the Deobandi and Ahl al-Hadith traditions, regard a dedicated celebration as an innovation to be avoided. This is a recognised difference of scholarly opinion.$d$,
+     $d$All agree that loving the Prophet, learning his life and sending blessings on him are part of faith, and that any gathering must be free of prohibited practices.$d$, null, null, false, null, null::text,
+     $d$DRAFT FOR SCHOLAR REVIEW. Ikhtilaf: add at least two perspectives with evidence (for example classical works supporting the practice and those opposing it). Ask scholars from the Barelvi, Deobandi and Ahl al-Hadith traditions to check how their positions are described.$d$)
+  ) as d(slug, claim_text, claim_class, verdict, summary, common_ground, counter, ivr, individual_act, viral_fragment, category_slug, notes)
+  cross join lateral (
+    select s.id from public.scholars s join public.profiles p on p.id = s.id
+     where p.is_active and p.role = 'scholar' order by s.created_at limit 1
+  ) a
+  left join public.narrative_categories c on c.slug = d.category_slug
+on conflict (slug) do nothing;
+
+-- ---------------------------------------------------------------------------------------------
+-- MIZAN Academy draft curriculum (4 structured courses). Private until the assigned scholar
+-- reviews and publishes them in /scholar/courses.
+-- ---------------------------------------------------------------------------------------------
+insert into public.courses (slug, title, summary, author_id, status, level, estimated_minutes, syllabus_outline)
+select d.slug, jsonb_build_object('en', d.title), jsonb_build_object('en', d.summary), a.id, 'draft', d.level, d.minutes, d.syllabus::jsonb
+  from (values
+    ('foundations-quranic-context-asbab-al-nuzul', $d$Foundations of Quranic Context and Asbab al-Nuzul$d$, $d$How to read any quoted verse with its surrounding passage, its occasion of revelation, its place in the surah and the classical commentary on it.$d$, 'beginner', 45::smallint, $d$["Why context changes meaning", "Reading the surrounding passage", "Asbab al-Nuzul: occasions of revelation", "General wording and specific occasions", "Using classical tafsir responsibly", "Worked example: Quran 9:5 in its passage"]$d$),
+    ('hadith-authentication-chain-verification', $d$Hadith Authentication and Chain Verification$d$, $d$How hadith scholars assessed chains of narrators and texts, what the grades mean, and how to check a hadith reference before sharing it.$d$, 'intermediate', 55::smallint, $d$["What a hadith is: isnad and matn", "Narrators and the science of rijal", "Grades: sahih, hasan, da'if and mawdu'", "The major collections and what a reference proves", "Signs of fabrication in the text", "Checking a viral hadith step by step"]$d$),
+    ('countering-viral-misquotations-media-literacy', $d$Countering Viral Misquotations and Digital Media Literacy$d$, $d$Recognise how misquotations, cropped screenshots and fake attributions spread, verify them, and respond in a way that informs rather than inflames.$d$, 'beginner', 40::smallint, $d$["How misinformation travels", "Cropped quotes and missing context", "Fake attributions and fabricated screenshots", "Verifying with MIZAN", "Responding without amplifying", "Protecting yourself and others online"]$d$),
+    ('ijma-and-ikhtilaf', $d$Understanding Consensus (Ijma) and Juristic Diversity (Ikhtilaf)$d$, $d$What scholarly consensus is, why the schools of law legitimately differ on many questions, and how to present those differences fairly.$d$, 'research', 60::smallint, $d$["Sources of Islamic law", "What ijma means and how it is established", "Why scholars differ: the causes of ikhtilaf", "The schools of law and their methods", "Etiquette of disagreement", "Presenting differences fairly: worked example"]$d$)
+  ) as d(slug, title, summary, level, minutes, syllabus)
+  cross join lateral (
+    select s.id from public.scholars s join public.profiles p on p.id = s.id
+     where p.is_active and p.role = 'scholar' order by s.created_at limit 1
+  ) a
+on conflict (slug) do nothing;
+
+insert into public.lessons (course_id, position, module, title, body, quiz)
+select c.id, d.position, d.module, jsonb_build_object('en', d.title), jsonb_build_object('en', d.body), d.quiz::jsonb
+  from (values
+    ('foundations-quranic-context-asbab-al-nuzul', 0, $d$Module 1: Reading in context$d$, $d$Why context changes meaning$d$,
+     $d$Every sentence takes part of its meaning from the sentences around it. A line from a legal contract, a war speech or a medical textbook can sound alarming when it is quoted alone, and ordinary when it is read in place.
+
+The Quran is no different. Its verses address believers, opponents, specific tribes, earlier communities and humanity at large, and they move between narrative, moral teaching, law and descriptions of events. A single verse quoted on its own loses that information.
+
+This course gives you a routine for putting a quoted verse back in its setting before deciding what it says.$d$,
+     $d$[{"question": "Why can a single quoted verse mislead?", "options": ["Because verses never have a clear meaning", "Because it loses the information carried by the surrounding passage", "Because translations are always wrong"], "answer": 1, "explanation": "The surrounding passage tells you who is addressed, what situation is described and what conditions apply."}]$d$),
+    ('foundations-quranic-context-asbab-al-nuzul', 1, $d$Module 1: Reading in context$d$, $d$Reading the surrounding passage$d$,
+     $d$Open the surah at the quoted verse and read at least five verses before and after it. Then answer four questions.
+
+1. Who is speaking and who is addressed?
+2. Is the passage narrating events, giving a ruling, or warning and encouraging?
+3. Is there a condition ("if they…"), an exception ("except those who…") or a limit ("do not transgress") next to the quoted words?
+4. Does the passage end with an instruction that changes how the quoted part should be read?
+
+Many viral quotes stop exactly before the condition or exception. Reading the passage is the single most effective check you can make.$d$,
+     $d$[{"question": "Which of these is most often removed from a misleading quote?", "options": ["The surah name", "A condition or exception in the next verse", "The Arabic script"], "answer": 1, "explanation": "Viral fragments frequently stop just before a condition, exception or limit."}]$d$),
+    ('foundations-quranic-context-asbab-al-nuzul', 2, $d$Module 2: Occasions of revelation$d$, $d$Asbab al-Nuzul: occasions of revelation$d$,
+     $d$Asbab al-nuzul are the reports describing the circumstances in which particular verses were revealed: a battle, a treaty, a question put to the Prophet, or a dispute in the community. Scholars collected these reports and evaluated them like other narrations, so some are well established and some are weak.
+
+Knowing the occasion helps you see what the verse was responding to. A verse revealed about a specific group that broke a treaty during a war reads differently once you know that setting.
+
+Not every verse has a recorded occasion, and a report about an occasion must itself be checked for authenticity.$d$,
+     $d$[{"question": "What should you remember about reports of occasions of revelation?", "options": ["They are all equally authentic", "They are narrations that scholars evaluate for authenticity", "They replace the text of the verse"], "answer": 1, "explanation": "Occasion reports are assessed like other narrations; some are strong and some are weak."}]$d$),
+    ('foundations-quranic-context-asbab-al-nuzul', 3, $d$Module 2: Occasions of revelation$d$, $d$General wording and specific occasions$d$,
+     $d$Scholars of usul al-fiqh discuss a well-known principle: the lesson is drawn from the general wording of a verse, not only from the specific occasion. At the same time, they hold that the occasion, the rest of the passage and other verses on the same subject all shape how a ruling is understood and applied.
+
+For a reader checking a viral claim this has a practical meaning. You cannot dismiss a verse as "only historical", and you cannot apply a verse about warfare to everyday relations while ignoring its conditions. Both moves skip the scholarly work of reading the whole evidence together.
+
+When a question turns on how far a ruling extends, it is a question for qualified scholars.$d$,
+     $d$[{"question": "A post applies a verse about a specific battle to all non-Muslims today, ignoring its conditions. What has been skipped?", "options": ["Reading the verse with its occasion, passage and related verses", "Translating it into English", "Counting its words"], "answer": 0, "explanation": "Scholars read the wording together with the occasion, the passage and related evidence."}]$d$),
+    ('foundations-quranic-context-asbab-al-nuzul', 4, $d$Module 3: Commentary$d$, $d$Using classical tafsir responsibly$d$,
+     $d$Classical commentaries (tafsir) record how scholars over many centuries understood each verse, often quoting earlier authorities, discussing Arabic usage and listing differing views. Reading more than one commentary shows you where scholars agree and where they differ.
+
+Use editions and translations whose licence or public-domain status is known, and note which commentary and which volume you are quoting. Be careful with excerpts shared on social media: commentary is also quoted out of context.
+
+A commentary helps you understand a verse. It does not turn you into a mufti, and it should not be used to issue rulings.$d$,
+     $d$[{"question": "Why read more than one tafsir?", "options": ["To find the one that agrees with you", "To see where scholars agree and where they differ", "Because each covers different surahs"], "answer": 1, "explanation": "Comparing commentaries shows the range of scholarly understanding."}]$d$),
+    ('foundations-quranic-context-asbab-al-nuzul', 5, $d$Module 3: Commentary$d$, $d$Worked example: Quran 9:5 in its passage$d$,
+     $d$Quran 9:5 is one of the most quoted verses online, usually as "kill the polytheists wherever you find them".
+
+Read 9:1 to 9:6. The passage concerns specific Arabian tribes who had made treaties with the Muslims and broken them. Verse 9:4 exempts those who kept their treaties. Verse 9:5 sets a deadline at the end of the sacred months and also says that if they repent and establish prayer, they are to be let go. Verse 9:6 commands that any of them who asks for protection be granted it, allowed to hear the word of God and then escorted to a place of safety.
+
+Read with its passage, the verse addresses a particular conflict with conditions and exits. In MIZAN, open the verified claim on this verse to see the full passage side by side with the viral fragment.$d$,
+     $d$[{"question": "What does Quran 9:6 command for someone who asks for protection?", "options": ["That they be expelled", "That protection be granted and they be escorted to safety", "That the request be ignored"], "answer": 1, "explanation": "Verse 9:6 orders granting protection and safe passage."}]$d$),
+    ('hadith-authentication-chain-verification', 0, $d$Module 1: Structure$d$, $d$What a hadith is: isnad and matn$d$,
+     $d$A hadith report has two parts. The isnad is the chain of people who transmitted it, each naming the person they heard it from, back to the Prophet or a companion. The matn is the text itself.
+
+Early Muslim scholars insisted on chains because they knew that words could be invented and attributed to the Prophet. A well-known saying among the early scholars is that the isnad is part of the religion, because without it anyone could say whatever they wished.
+
+When you see a "hadith" with no chain and no reference to a collection, you have only a matn: words without evidence of where they came from.$d$,
+     $d$[{"question": "What is the isnad of a hadith?", "options": ["The text of the report", "The chain of narrators who transmitted it", "The chapter title in a collection"], "answer": 1, "explanation": "The isnad is the chain of transmission; the matn is the text."}]$d$),
+    ('hadith-authentication-chain-verification', 1, $d$Module 1: Structure$d$, $d$Narrators and the science of rijal$d$,
+     $d$Scholars compiled large biographical works (rijal literature) on narrators: when they lived, whom they met, how accurate their memory was and how reliable they were in character. A chain is only as strong as its weakest link.
+
+Two questions are asked of every chain: is each narrator trustworthy and accurate, and did each one actually meet and hear from the person before them? A gap in the chain, or a narrator known for errors or fabrication, weakens the report.
+
+This work is specialised. As a reader, your task is to find the grading given by recognised scholars and who gave it, not to grade hadith yourself.$d$,
+     $d$[{"question": "What weakens a chain of narration?", "options": ["A narrator known for poor accuracy or a gap between narrators", "A long chapter title", "A short text"], "answer": 0, "explanation": "Unreliable narrators and breaks in the chain weaken a report."}]$d$),
+    ('hadith-authentication-chain-verification', 2, $d$Module 2: Grades and collections$d$, $d$Grades: sahih, hasan, da'if and mawdu'$d$,
+     $d$Common grades used by Sunni hadith scholars include:
+
+Sahih (sound): a connected chain of reliable, accurate narrators, with no hidden defect and no contradiction of stronger evidence.
+Hasan (good): similar, with narrators whose accuracy is slightly lower, still accepted as evidence.
+Da'if (weak): a defect in the chain or narrators that prevents it from being relied on as evidence for rulings.
+Mawdu' (fabricated): a report judged to be invented and falsely attributed.
+
+Scholars sometimes reach different grades for the same report. A responsible reference gives the grade and names the scholar who gave it. Shia scholarship has its own collections and grading methods.$d$,
+     $d$[{"question": "What does mawdu' mean?", "options": ["Sound", "Weak but usable", "Fabricated"], "answer": 2, "explanation": "Mawdu' reports are judged to be invented."}]$d$),
+    ('hadith-authentication-chain-verification', 3, $d$Module 2: Grades and collections$d$, $d$The major collections and what a reference proves$d$,
+     $d$Sunni scholars regard the collections of al-Bukhari and Muslim as the most reliable. Other well-known collections, including those of Abu Dawud, al-Tirmidhi, al-Nasa'i and Ibn Majah, contain reports of varying grades, and their compilers or later scholars often note the grade.
+
+This means a reference to a collection is not on its own proof of authenticity. "Narrated in Ibn Majah" tells you where the report appears, not how strong it is.
+
+Numbering also differs between editions, so a correct reference names the collection, the book or chapter and the edition's number system where possible.$d$,
+     $d$[{"question": "A post says a hadith is 'in Ibn Majah'. What does that prove?", "options": ["That it is sahih", "Where the report appears, not its grade", "That it is fabricated"], "answer": 1, "explanation": "Collections other than al-Bukhari and Muslim contain reports of mixed grades."}]$d$),
+    ('hadith-authentication-chain-verification', 4, $d$Module 3: Applying it$d$, $d$Signs of fabrication in the text$d$,
+     $d$Scholars also examined texts. Reports were treated with suspicion when they contradicted the Quran or well-established sunnah, promised enormous rewards for trivial acts, contained precise predictions of later events, used language unlike the Prophet's, or praised particular cities, tribes or products in ways that served someone's interest.
+
+These signs do not replace examining the chain, but they are useful warnings. Online, many fabricated sayings share a pattern: they are short, emotionally charged, have no chain and are attributed vaguely to "the Prophet" or to a famous scholar.$d$,
+     $d$[{"question": "Which is a common warning sign of a fabricated report?", "options": ["It appears in Sahih Muslim with a chain", "It promises a huge reward for a trivial act and has no chain", "It is about prayer"], "answer": 1, "explanation": "Exaggerated rewards and missing chains are classic warning signs."}]$d$),
+    ('hadith-authentication-chain-verification', 5, $d$Module 3: Applying it$d$, $d$Checking a viral hadith step by step$d$,
+     $d$1. Find the reference: which collection, which number or chapter? If there is none, the report is unverified.
+2. Look it up in the named collection from a reliable, licensed edition. If you cannot find it, treat it as unverified.
+3. Find the grade and who gave it. Note when scholars differ.
+4. Read the full text in the collection: viral versions are often shortened or reworded.
+5. Paste it into the MIZAN verifier. If a scholar has reviewed it, you will see the verdict and sources; if not, it goes to the review queue.
+
+If you cannot verify it, do not share it. Attributing words to the Prophet that he did not say is a serious matter.$d$,
+     $d$[{"question": "You cannot find a forwarded hadith in the collection it names. What should you do?", "options": ["Share it anyway", "Treat it as unverified and do not share it", "Change the reference"], "answer": 1, "explanation": "An unconfirmed reference means the report is unverified."}]$d$),
+    ('countering-viral-misquotations-media-literacy', 0, $d$Module 1: How it spreads$d$, $d$How misinformation travels$d$,
+     $d$Misleading content spreads because it is emotional, simple and easy to share. Each forward strips away a little more: the original author, the date, the link and the surrounding text. By the time it reaches you, it often arrives from someone you trust, which makes it feel true.
+
+Repetition creates familiarity, and familiarity is easily mistaken for truth. This affects everyone, including people who share content to defend their faith. Fabricated sayings that flatter Muslims are still fabricated.$d$,
+     $d$[{"question": "Why does a widely shared claim feel true?", "options": ["Because popularity is evidence", "Because repetition creates familiarity", "Because it was checked by everyone"], "answer": 1, "explanation": "Familiarity from repetition is often mistaken for accuracy."}]$d$),
+    ('countering-viral-misquotations-media-literacy', 1, $d$Module 1: How it spreads$d$, $d$Cropped quotes and missing context$d$,
+     $d$The most common technique is not invention but cropping: a real sentence with the sentence before or after it removed, a verse without its condition, or a scholar's answer without the question it responded to.
+
+Ask: what came immediately before and after? Is there a link to the full source? Does the screenshot show the whole page or a cut-out? MIZAN's Missing Context view shows the viral fragment next to the complete passage so you can see exactly what was removed.$d$,
+     $d$[{"question": "What is the most common misquotation technique?", "options": ["Inventing entire books", "Cropping a real text to remove context", "Translating into another language"], "answer": 1, "explanation": "Most misleading quotes are real words with context removed."}]$d$),
+    ('countering-viral-misquotations-media-literacy', 2, $d$Module 2: Verifying$d$, $d$Fake attributions and fabricated screenshots$d$,
+     $d$Quotes are often attached to famous names to give them weight: the Prophet, a companion, a classical scholar, a politician or a celebrity. Screenshots of supposed news headlines or posts can be edited in seconds.
+
+Check whether the quote appears in the person's actual works or recorded statements, whether the news outlet published the headline on its own site, and whether a reverse image search shows the original image. A quote without a source is unverified, no matter whose name is on it.$d$,
+     $d$[{"question": "A screenshot shows a shocking headline. What is a good first check?", "options": ["Count the shares", "Look for the headline on the outlet's own website", "Trust it if the logo looks right"], "answer": 1, "explanation": "Edited screenshots are common; the original publisher is the best check."}]$d$),
+    ('countering-viral-misquotations-media-literacy', 3, $d$Module 2: Verifying$d$, $d$Verifying with MIZAN$d$,
+     $d$Paste the text or a public post link into the MIZAN workspace. MIZAN first looks for an exact match among scholar-published verdicts, then for a close match. You will see one of three results:
+
+Scholar-verified: a named scholar reviewed this claim; read the verdict, the sources and the context.
+Possible match: a related verdict exists; read it and judge whether it is the same claim.
+Not yet verified: no scholar has reviewed it yet. It is added to the review queue. MIZAN never shows an AI guess as a verdict.
+
+You can also check the Confidence Audit to see how the match was made.$d$,
+     $d$[{"question": "What does MIZAN do when it has no verdict for a claim?", "options": ["Writes an AI verdict", "Sends it to the scholar review queue and says it is not yet verified", "Deletes it"], "answer": 1, "explanation": "Unknown claims go to scholars; MIZAN never presents AI guesses as verdicts."}]$d$),
+    ('countering-viral-misquotations-media-literacy', 4, $d$Module 3: Responding$d$, $d$Responding without amplifying$d$,
+     $d$Replying to every false post can spread it further. When you do respond, lead with the accurate information, not the false claim; keep it short; link to the full source; and avoid insults, which turn readers away from evidence.
+
+The Quran instructs believers to verify news brought to them before acting on it (49:6) and to argue in the best manner (16:125). A calm reply with the full passage and a scholar's explanation persuades more people than an angry one.$d$,
+     $d$[{"question": "What makes a reply to misinformation more effective?", "options": ["Repeating the false claim in capitals", "Leading with accurate information and the source, without insults", "Replying to every account"], "answer": 1, "explanation": "Short, sourced, respectful replies inform without amplifying."}]$d$),
+    ('countering-viral-misquotations-media-literacy', 5, $d$Module 3: Responding$d$, $d$Protecting yourself and others online$d$,
+     $d$Hate campaigns often target individuals. Do not share personal details of people involved in a story, and do not forward content that dehumanises any group, including content aimed at people you disagree with.
+
+Report hateful content on the platform and through MIZAN's Report form, which sends it to a private review queue. Look after your own wellbeing: step away from heated threads, and remember that you are not obliged to answer every provocation.$d$,
+     $d$[{"question": "Where do MIZAN reports go?", "options": ["They are published immediately", "To a private review queue", "To the original poster"], "answer": 1, "explanation": "Reports are private and reviewed before any action."}]$d$),
+    ('ijma-and-ikhtilaf', 0, $d$Module 1: Foundations$d$, $d$Sources of Islamic law$d$,
+     $d$Sunni jurists generally recognise four main sources: the Quran, the sunnah of the Prophet, consensus (ijma) and analogical reasoning (qiyas), alongside further tools such as public interest and custom, which the schools weigh differently. Shia jurisprudence also relies on the Quran and sunnah, including the reports of the Imams, together with consensus and reason, with its own methodology.
+
+Knowing these sources explains why a claim such as "Islam says X" needs evidence: which verse or narration, understood by which scholars, through which method.$d$,
+     $d$[{"question": "Which list contains the four main sources recognised by Sunni jurists?", "options": ["Quran, sunnah, ijma, qiyas", "Quran, poetry, custom, dreams", "Sunnah, history, politics, qiyas"], "answer": 0, "explanation": "The Quran, sunnah, consensus and analogy are the main Sunni sources."}]$d$),
+    ('ijma-and-ikhtilaf', 1, $d$Module 1: Foundations$d$, $d$What ijma means and how it is established$d$,
+     $d$Ijma is the agreement of qualified jurists of the community on a ruling after the time of the Prophet. Scholars differ on details: whose agreement counts, whether it must be explicit, and how it can be known. Matters of consensus are relatively few compared with matters of difference, and they include core beliefs and practices such as the five daily prayers.
+
+Online, "all scholars agree" is often claimed for positions that are in fact debated. A genuine claim of consensus should be traceable to scholars who recorded it, such as the classical works that list matters of agreement.$d$,
+     $d$[{"question": "A post claims 'all scholars agree' on a contested ruling. What should you look for?", "options": ["The number of likes", "Recorded statements of consensus by recognised scholars", "The poster's follower count"], "answer": 1, "explanation": "Claims of consensus should be traceable to scholars who documented it."}]$d$),
+    ('ijma-and-ikhtilaf', 2, $d$Module 2: Diversity$d$, $d$Why scholars differ: the causes of ikhtilaf$d$,
+     $d$Classical scholars wrote whole books on why jurists differ. Common causes include: a narration reached one scholar and not another; scholars graded the same narration differently; an Arabic word has more than one meaning; two pieces of evidence appear to conflict and scholars reconcile them differently; and the schools apply different principles, for example on the weight of local practice or analogy.
+
+These differences are a recognised part of the tradition, not a sign that anything goes. Each position in a legitimate difference rests on evidence and method.$d$,
+     $d$[{"question": "Which is a recognised cause of scholarly difference?", "options": ["Personal dislike", "Different grading of the same narration", "Lack of any evidence"], "answer": 1, "explanation": "Different assessments of evidence are a classic cause of ikhtilaf."}]$d$),
+    ('ijma-and-ikhtilaf', 3, $d$Module 2: Diversity$d$, $d$The schools of law and their methods$d$,
+     $d$The four surviving Sunni schools, Hanafi, Maliki, Shafi'i and Hanbali, each developed a method for deriving rulings and a body of positions. In South Asia, Hanafi scholarship includes the Deobandi and Barelvi traditions, and the Ahl al-Hadith emphasise direct reliance on hadith. The Ja'fari school is the main school of Shia jurisprudence, and the Ibadi school is followed mainly in Oman.
+
+MIZAN lists schools in a fixed alphabetical order and does not rank them. When a verdict is a legitimate difference, MIZAN shows the common ground first, then each position with its own evidence.$d$,
+     $d$[{"question": "How does MIZAN order the schools in a multi-perspective verdict?", "options": ["By popularity", "In a fixed alphabetical order without ranking", "By the reviewer's school"], "answer": 1, "explanation": "A fixed order avoids implying a ranking."}]$d$),
+    ('ijma-and-ikhtilaf', 4, $d$Module 3: Practice$d$, $d$Etiquette of disagreement$d$,
+     $d$Scholars of the past disagreed on many questions while respecting one another, and many wrote that a matter of legitimate difference should not be the cause of hostility. A commonly cited principle is that one does not condemn others over a matter on which scholars validly differ.
+
+In practice: describe each position as its own scholars would, cite their evidence, avoid labels that insult, and distinguish clearly between legitimate juristic difference and claims that contradict established consensus.$d$,
+     $d$[{"question": "What is good practice when describing another school's position?", "options": ["Describe it as its own scholars would, with their evidence", "Summarise it with a label", "Mention only its weakest argument"], "answer": 0, "explanation": "Fair description uses the school's own reasoning and evidence."}]$d$),
+    ('ijma-and-ikhtilaf', 5, $d$Module 3: Practice$d$, $d$Presenting differences fairly: worked example$d$,
+     $d$Take a common viral claim: "All Sunni schools say covering the face is obligatory." A fair presentation starts with the common ground: all schools agree that modest dress covering the body is obligatory for women. It then states the difference: many Hanafi and Maliki scholars hold that the face and hands are not part of what must be covered, while many Hanbali and some Shafi'i scholars hold that covering the face is obligatory, each citing the Quran and hadith.
+
+Finally, it avoids ranking or mocking either view. Open the MIZAN verdict on this question to see the structure in use once a scholar has published it.$d$,
+     $d$[{"question": "What does a fair multi-perspective presentation show first?", "options": ["The strongest school", "The common ground", "The most popular opinion online"], "answer": 1, "explanation": "MIZAN shows the common ground before the differing positions."}]$d$)
+  ) as d(course_slug, position, module, title, body, quiz)
+  join public.courses c on c.slug = d.course_slug and c.status = 'draft'
+on conflict (course_id, position) do nothing;

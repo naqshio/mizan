@@ -31,13 +31,16 @@ Environment variables:
 | `CARD_SECRET` | server | `openssl rand -hex 32`; rotating it invalidates printed card codes |
 | `IP_HASH_SALT` | server | `openssl rand -hex 16` |
 | `SUPABASE_JWT_SECRET` | server | Optional. Only for projects still on the legacy HS256 JWT secret: lets middleware and server components verify sessions locally. Prefer switching the project to asymmetric JWT signing keys, which needs no secret |
-| `RESEND_API_KEY` | server | Optional. Sends the scholar welcome email on provisioning and from "Send / Resend welcome email" in `/admin`. Without it the admin gets a "Copy credentials invite" button instead |
+| `SMTP_USER`, `SMTP_PASS` | server | Optional. Gmail address and Google App Password; when both are set, welcome emails go out through SMTP first (any recipient, no custom domain). `SMTP_HOST`, `SMTP_PORT` (465 TLS or 587 STARTTLS) and `SMTP_FROM` override the Gmail defaults |
+| `RESEND_API_KEY` | server | Optional, used when SMTP is not configured. Sends the scholar welcome email on provisioning and from "Send / Resend welcome email" in `/admin`. Without it the admin gets a "Copy credentials invite" button instead |
 | `RESEND_FROM_EMAIL` | server | Optional sender, e.g. `NAQSHIO × MIZAN <mizan@your-domain.com>` on a domain verified in Resend. The default `onboarding@resend.dev` only delivers to the Resend account owner's own address, so scholars will not receive it until a domain is verified |
 | `AI_DAILY_TOKEN_BUDGET` | server | Default 200000; above it MIZAN serves database-only results |
 
 ### Scholar invitations
 
-Provisioning emails the welcome message (name, title, specialization, school, sign-in link, email and temporary password) when `RESEND_API_KEY` is set. Temporary passwords are never stored, so "Send / Resend welcome email" and "Copy credentials invite" both set a new temporary password and force a change at first sign-in. Every attempt is recorded in `audit_log` (`welcome_email_sent`, `welcome_email_failed`, `scholar_invite_reset`).
+Provisioning emails the welcome message (name, title, specialization, school, sign-in link, email and temporary password). Delivery order: SMTP when `SMTP_USER` and `SMTP_PASS` are set, otherwise Resend when `RESEND_API_KEY` is set, otherwise a copyable invite in `/admin`.
+
+Gmail setup: on the sending Google account turn on 2-Step Verification, open myaccount.google.com/apppasswords, create an App Password named "MIZAN", and set `SMTP_USER` to the Gmail address and `SMTP_PASS` to the 16-character password (spaces are ignored). Gmail sends as that address (or a verified "Send mail as" alias in `SMTP_FROM`) and allows about 500 messages a day. A `535` error in `audit_log` means the App Password is wrong or was revoked. Revoke it from the same page if it leaks. Temporary passwords are never stored, so "Send / Resend welcome email" and "Copy credentials invite" both set a new temporary password and force a change at first sign-in. Every attempt is recorded in `audit_log` (`welcome_email_sent`, `welcome_email_failed`, `scholar_invite_reset`).
 
 ### Search and AI discovery
 

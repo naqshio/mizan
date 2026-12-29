@@ -7,6 +7,9 @@ import { getSourcePage } from "@/lib/claims/sources";
 import { getLocale } from "@/lib/i18n/server";
 import { VERDICT_LABELS, formatDate } from "@/lib/labels";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { getSiteUrl } from "@/lib/env";
+import { breadcrumbList } from "@/lib/seo/jsonld";
 
 // Rendered per request because the page language comes from the visitor (?lang, cookie, header).
 export const dynamic = "force-dynamic";
@@ -39,6 +42,25 @@ export default async function SourcePage({ params }: Props) {
 
   return (
     <article className="mx-auto flex max-w-4xl flex-col gap-10 px-6 py-16">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Quotation",
+              "@id": `${getSiteUrl()}/sources/${s.slug}#text`,
+              text: s.text_original,
+              inLanguage: s.language,
+              isPartOf: { "@type": "CreativeWork", name: s.work_title, ...(s.author ? { author: s.author } : {}) },
+              ...(s.collection?.license ? { license: s.collection.license } : {}),
+            },
+            breadcrumbList(getSiteUrl(), [
+              { name: "MIZAN", path: "/" },
+              { name: s.reference, path: `/sources/${s.slug}` },
+            ]),
+          ],
+        }}
+      />
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="text-sm text-mist">
           <Link href="/" className="hover:text-gold">MIZAN</Link> <span aria-hidden="true">/</span> Primary sources <span aria-hidden="true">/</span> {s.reference}

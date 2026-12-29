@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { fontVariables } from "@/lib/design/fonts";
+import { siteGraph } from "@/lib/seo/jsonld";
 import { getSiteUrl } from "@/lib/env";
 import { getLocale } from "@/lib/i18n/server";
 import "./globals.css";
@@ -25,7 +27,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const { lang, dir } = await getLocale();
   return (
     <html lang={lang} dir={dir} className={fontVariables}>
-      <body>{children}</body>
+      <body>
+        <JsonLd data={siteGraph(getSiteUrl())} />
+        {children}
+      </body>
     </html>
   );
 }

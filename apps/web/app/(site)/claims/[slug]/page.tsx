@@ -18,6 +18,9 @@ import { getLocale } from "@/lib/i18n/server";
 import { CLAIM_CLASS_LABELS, VERDICT_LABELS, formatDate } from "@/lib/labels";
 import { createAnonSupabase } from "@/lib/supabase/server";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { claimGraph } from "@/lib/seo/jsonld";
+import { getSiteUrl } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +63,7 @@ export default async function ClaimPage({ params }: Props) {
 
   return (
     <article className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-16">
+      <JsonLd data={claimGraph(getSiteUrl(), claim, claimSummaryText(claim, lang), lang)} />
       <header className="flex flex-col gap-4">
         <nav aria-label="Breadcrumb" className="text-sm text-mist">
           <Link href="/#workspace" className="hover:text-gold">Workspace</Link> <span aria-hidden="true">/</span> Claim

@@ -69,6 +69,10 @@ export function SourceCard({ source, lang, note }: { source: PrimarySourceRow; l
       <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-mist">
         <span>
           {source.collection ? `${source.collection.name} · License: ${source.collection.license}` : "Collection not recorded"}
+          {" · "}
+          <Link href={`/sources/${source.slug}`} className="text-gold underline underline-offset-4">
+            Source page
+          </Link>
         </span>
         {source.kind === "quran" && source.surah && source.ayah ? (
           <Link href={`/quran/${source.surah}/${source.ayah}`} className="text-gold underline-offset-4 hover:underline">

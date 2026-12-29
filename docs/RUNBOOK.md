@@ -39,6 +39,14 @@ Environment variables:
 
 Provisioning emails the welcome message (name, title, specialization, school, sign-in link, email and temporary password) when `RESEND_API_KEY` is set. Temporary passwords are never stored, so "Send / Resend welcome email" and "Copy credentials invite" both set a new temporary password and force a change at first sign-in. Every attempt is recorded in `audit_log` (`welcome_email_sent`, `welcome_email_failed`, `scholar_invite_reset`).
 
+### Search and AI discovery
+
+- `NEXT_PUBLIC_SITE_URL` must be the production https origin: canonical URLs, sitemaps, hreflang, JSON-LD and IndexNow all use it.
+- Submit `https://<site>/sitemap.xml` in Google Search Console and Bing Webmaster Tools. Ownership: set `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` to the token from each meta-tag method and redeploy.
+- `INDEXNOW_KEY` (optional): publishing or approving a verdict, reviewing a translation, or publishing a course pings IndexNow for every language URL of that page. Pings are skipped on localhost and `*.vercel.app` preview hosts. Google ignores IndexNow and relies on the sitemap.
+- Each page has one URL per language (`?lang=ur`, …) plus the parameter-free x-default URL; `/claims/<slug>` is the canonical verdict URL and `/misconceptions/<slug>` permanently redirects to it.
+- `/robots.txt` allows search and AI crawlers on public pages and blocks `/admin`, `/scholar`, `/account`, `/login` and `/api/` (except `/api/og/` images). `/llms.txt` and `/llms-full.txt` list published verdicts, sources and courses for AI assistants.
+
 ## 3. Scanner (GitHub Actions)
 
 Secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTHOR_HASH_SALT`, `GEMINI_API_KEY`, and per platform:

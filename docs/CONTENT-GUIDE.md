@@ -46,6 +46,10 @@ the same claim no longer create alerts.
 
 The Studio lists **Drafts awaiting review**: starter claims prepared for you, each with review notes listing the sources to attach. They are private and are never used for replies. Open one, correct the text, attach citations from licensed collections (and, for multi-perspective fiqh, add each school's position), then publish. Publishing replaces the draft.
 
+To publish several reviewed consensus drafts at once, tick them in the Studio, attach at least one primary source to each and press **Batch Approve & Publish Selected Drafts**. Each draft is still validated and published individually, and the results are listed per draft. Multi-perspective drafts must be published one at a time because each school's position needs its own evidence.
+
+To add many drafts, use **Bulk draft upload** with a JSON file (format shown in the Studio, up to 50 per import). Imported drafts are private and authored by you.
+
 ## 4. Translations
 
 **Translations** lets you request a machine translation of a published verdict. It appears on the site labelled

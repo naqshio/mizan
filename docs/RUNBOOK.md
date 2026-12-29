@@ -5,7 +5,7 @@
 1. Create a project. In **Authentication > Providers > Email**, disable "Allow new users to sign up"
    (this mirrors `supabase/config.toml`, which CI checks).
 2. Apply migrations: `supabase link --project-ref <ref>` then `supabase db push`.
-3. Run `supabase/seed.sql` in the SQL editor. It adds the category taxonomy and platform limits, and, once the matching accounts exist, scan targets (owned by the Super Admin) and the starter drafts (8 claims and 2 courses assigned to the first active scholar). It is idempotent, so run it again after `pnpm bootstrap:admin` and after provisioning the first scholar. Drafts are private and never auto-reply: a scholar reviews them under **Studio > Drafts awaiting review**, attaches licensed sources and publishes; courses are published from **Courses** by their assigned scholar.
+3. Run `supabase/seed.sql` in the SQL editor. It adds the category taxonomy and platform limits, and, once the matching accounts exist, scan targets (owned by the Super Admin) and the starter drafts (20 claims and 6 courses, including the 4-course MIZAN Academy curriculum, assigned to the first active scholar). It is idempotent, so run it again after `pnpm bootstrap:admin` and after provisioning the first scholar. Drafts are private and never auto-reply: a scholar reviews them under **Studio > Drafts awaiting review**, attaches licensed sources and publishes; courses are published from **Courses** by their assigned scholar.
 4. Bootstrap the Super Admin once:
 
    ```bash
@@ -45,6 +45,17 @@ Secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AUTHOR_HASH_SALT`, `GEMIN
 `YOUTUBE_API_KEY` (+ `YOUTUBE_OAUTH_CLIENT_ID/SECRET/REFRESH_TOKEN` for replies), `REDDIT_CLIENT_ID/SECRET/USERNAME/PASSWORD`,
 `BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORD`, `X_STORAGE_STATE`, `INSTAGRAM_STORAGE_STATE`, `TIKTOK_STORAGE_STATE`
 (Playwright `storageState` JSON for the @MizanVerified accounts).
+
+Exporting a browser session for X, Instagram or TikTok (run on your own computer, never in CI):
+
+```bash
+pnpm install
+pnpm --filter @mizan/scanner exec playwright install chromium   # once
+pnpm export:session x            # or instagram, tiktok
+pnpm export:session x --out x-session.json && gh secret set X_STORAGE_STATE < x-session.json && rm x-session.json
+```
+
+A visible browser opens on the login page. Log in as @MizanVerified, wait for the home feed, then press Enter in the terminal. The script checks the session cookie, keeps only that platform's cookies and storage, and prints minified `storageState` JSON (or writes it with `0600` permissions). Paste it into `X_STORAGE_STATE`, `INSTAGRAM_STORAGE_STATE` or `TIKTOK_STORAGE_STATE`. The JSON is a live login credential: never commit or share it. Sessions expire; re-export when a run reports a login wall. Exporting a session does not enable the platform: it stays paused in `platform_limits` until you unpause it.
 
 Variables: `MIZAN_SITE_URL`, `SELF_HANDLES` (default `MizanVerified`), `SCANNER_DRY_RUN`.
 

@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+export const COURSE_LEVELS = ["beginner", "intermediate", "research"] as const;
+export const CourseLevel = z.enum(COURSE_LEVELS);
+export type CourseLevel = z.infer<typeof CourseLevel>;
+export const LEVEL_LABELS: Record<CourseLevel, string> = { beginner: "Beginner", intermediate: "Intermediate", research: "Research" };
+
 export const QuizQuestion = z.object({
   question: z.string().trim().min(5).max(500),
   options: z.array(z.string().trim().min(1).max(200)).min(2).max(5),

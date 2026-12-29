@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { z } from "zod";
 import { ApproveButton } from "@/components/scholar/ApproveButton";
+import { BatchPublish } from "@/components/scholar/BatchPublish";
+import { DraftImporter } from "@/components/scholar/DraftImporter";
 import { EmptyState, NotConfigured } from "@/components/ui/states";
 import { requireRole } from "@/lib/auth";
 import { CLAIM_CLASS_LABELS, formatDate } from "@/lib/labels";
@@ -58,17 +60,24 @@ export default async function StudioIndex() {
       </section>
       <section className="flex flex-col gap-4" aria-labelledby="drafts-heading">
         <h2 id="drafts-heading" className="text-lg font-semibold">Drafts awaiting review</h2>
-        {drafts.length === 0 ? <EmptyState title="No drafts">Starter drafts and saved drafts appear here until a scholar publishes them.</EmptyState> : null}
-        <ul className="flex flex-col gap-2">
-          {drafts.map((d) => (
-            <li key={d.id}>
-              <Link href={`/scholar/studio/drafts/${d.id}`} className="flex flex-col gap-1 rounded-lg border border-line bg-ink p-4 hover:border-gold">
-                <span className="text-ivory">{d.claim_text}</span>
-                <span className="text-xs text-mist">{CLAIM_CLASS_LABELS[d.claim_class]} · draft since {formatDate(d.created_at)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="text-sm text-mist">
+          Open a draft to review it in full, or tick reviewed consensus drafts, attach their primary sources and publish them
+          together.
+        </p>
+        {drafts.length === 0 ? <EmptyState title="No drafts">Starter, imported and saved drafts appear here until a scholar publishes them.</EmptyState> : null}
+        <BatchPublish
+          drafts={drafts.map((d) => ({
+            id: d.id,
+            claimText: d.claim_text,
+            classLabel: CLAIM_CLASS_LABELS[d.claim_class],
+            multiPerspective: d.claim_class === "ikhtilafi",
+            createdLabel: formatDate(d.created_at),
+          }))}
+        />
+      </section>
+      <section className="flex flex-col gap-4" aria-labelledby="import-heading">
+        <h2 id="import-heading" className="text-lg font-semibold">Bulk draft upload</h2>
+        <DraftImporter />
       </section>
       <section className="flex flex-col gap-4" aria-labelledby="approve-heading">
         <h2 id="approve-heading" className="text-lg font-semibold">Awaiting your approval</h2>

@@ -170,3 +170,6 @@ test-results/
 
 # Generated at build time from extension/
 apps/web/lib/extension/bundle.generated.ts
+
+# Exported platform sessions (live credentials)
+*-session.json

@@ -18,7 +18,8 @@
     "generate:types": "pnpm --filter @mizan/shared generate:types",
     "bootstrap:admin": "node scripts/bootstrap-super-admin.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
-    "scan": "pnpm --filter @mizan/scanner start"
+    "scan": "pnpm --filter @mizan/scanner start",
+    "export:session": "node scripts/export-session.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

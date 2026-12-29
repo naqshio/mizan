@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { ReportForm } from "@/components/report/ReportForm";
 
-export const metadata: Metadata = { title: "Report a post" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/report", title: "Report a misleading post", description: "Send misleading or hateful posts about Islam to the private MIZAN scholar review queue." });
+}
 
 export default function ReportPage() {
   return (

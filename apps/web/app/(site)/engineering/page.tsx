@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { InquiryForm } from "@/components/engineering/InquiryForm";
 import { loadTelemetry } from "@/lib/analytics/telemetry";
 import { formatCount, formatDate } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Engineering",
-  description: "How MIZAN is built: retrieval pipeline, row-level security model, autonomous worker telemetry. Engineered by NAQSHIO.",
-};
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/engineering", title: "How MIZAN is built", description: "Retrieval pipeline, row-level security model and autonomous worker telemetry of MIZAN. Engineered by NAQSHIO." });
+}
 
 const PIPELINE = [
   ["Normalize", "Unicode NFKC, Arabic diacritic and letter-variant folding, URL and mention stripping, then SHA-256 fingerprint."],

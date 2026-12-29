@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { EmptyState, NotConfigured } from "@/components/ui/states";
 import { pickText } from "@/lib/claims/localize";
@@ -8,7 +9,9 @@ import { getLocale } from "@/lib/i18n/server";
 import { createAnonSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Micro-courses" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/courses", title: "MIZAN Academy courses", description: "Structured courses by MIZAN scholars on reading sources in context, hadith authentication and media literacy, with verifiable certificates." });
+}
 
 export default async function CoursesPage() {
   const supabase = createAnonSupabase();

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { getSiteUrl } from "@/lib/env";
 
-export const metadata: Metadata = { title: "Public API, widget and extension" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/developers", title: "Public API, widget and extension", description: "Verify claims from your product with the MIZAN public API, embed citations, or check text in the browser." });
+}
 
 /** Scrollable code sample; focusable so keyboard users can scroll it (WCAG 2.1.1). */
 function Code({ children, label }: { children: string; label: string }) {

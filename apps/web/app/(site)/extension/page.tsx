@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { EXTENSION_VERSION } from "@/lib/extension/bundle.generated";
 
-export const metadata: Metadata = {
-  title: "Chrome and Edge extension",
-  description: "Select text on any page and check it against scholar-verified MIZAN verdicts with primary sources.",
-};
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({ path: "/extension", title: "Quick Lookup extension for Chrome and Edge", description: "Select text on any page and check it against scholar-verified MIZAN verdicts with primary sources." });
+}
 
 const STEPS = [
   "Download mizan-chrome-extension.zip and unzip it into a folder you will keep.",

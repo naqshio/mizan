@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { decideSessionAccess, requiredRoleFor } from "@/lib/access";
+import { LOCALE_COOKIE, isLanguage } from "@/lib/i18n/locale";
 import { getPublicEnv } from "@/lib/env";
 import { buildCsp, generateNonce } from "@/lib/security/csp";
 import { verifySessionUserId } from "@/lib/supabase/session";
@@ -33,7 +34,16 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("content-security-policy", csp);
-  const next = () => withSecurity(NextResponse.next({ request: { headers: requestHeaders } }), csp);
+  // `?lang=xx` pins the page language (hreflang URLs) and remembers it for later visits.
+  const langParam = request.nextUrl.searchParams.get("lang");
+  const pinnedLang = isLanguage(langParam) ? langParam : null;
+  if (pinnedLang) requestHeaders.set("x-mizan-lang", pinnedLang);
+  else requestHeaders.delete("x-mizan-lang");
+  const next = () => {
+    const res = withSecurity(NextResponse.next({ request: { headers: requestHeaders } }), csp);
+    if (pinnedLang) res.cookies.set(LOCALE_COOKIE, pinnedLang, { path: "/", maxAge: 31_536_000, sameSite: "lax" });
+    return res;
+  };
 
   // F18: Save-Data visitors (or those who chose text-only) get the lite page unless they opted out.
   const lb = request.cookies.get("mizan-lb")?.value;

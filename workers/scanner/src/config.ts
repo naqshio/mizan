@@ -21,6 +21,10 @@ const ConfigSchema = z.object({
   GITHUB_SHA: z.string().regex(/^[0-9a-f]{7,40}$/).optional(),
   GEMINI_API_KEY: optionalSecret,
   GEMINI_EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
+  /** Stance and safety classifier. Gemini first, Groq as the fallback when it is configured. */
+  GEMINI_GENERATION_MODEL: z.string().default("gemini-2.5-flash"),
+  GROQ_API_KEY: optionalSecret,
+  GROQ_MODEL: z.string().default("llama-3.3-70b-versatile"),
   YOUTUBE_API_KEY: optionalSecret,
   YOUTUBE_OAUTH_REFRESH_TOKEN: optionalSecret,
   YOUTUBE_OAUTH_CLIENT_ID: optionalSecret,

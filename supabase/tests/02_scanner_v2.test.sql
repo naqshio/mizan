@@ -89,7 +89,7 @@ set local role service_role;
 select is((select public.outbox_is_current((select id from public.response_outbox limit 1))), false, 'a changed verdict makes the response not current');
 select is((select public.mark_stale_outbox()), 1, 'mark_stale_outbox flags the response');
 reset role;
-select is((select status from public.response_outbox limit 1), 'stale', 'the response is stale');
+select is((select status from public.response_outbox limit 1), 'skipped_stale', 'the response is skipped as stale');
 
 -- Withdrawing auto-reply is refused for new responses -------------------------------------------------
 update public.verified_claims set auto_reply_enabled = false where id = '00000000-0000-0000-0000-00000000e2e1';

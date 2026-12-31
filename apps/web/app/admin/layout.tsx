@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin", label: "Scholars" },
   { href: "/admin/scholars/new", label: "Provision" },
   { href: "/admin/reports", label: "Reports" },
+  { href: "/admin/scanner-intelligence", label: "Scanner" },
   { href: "/admin/inquiries", label: "Inquiries" },
   { href: "/admin/api-keys", label: "API keys" },
   { href: "/scholar/dashboard", label: "Scholar view" },

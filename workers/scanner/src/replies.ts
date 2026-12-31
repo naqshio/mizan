@@ -1,9 +1,7 @@
 import { z } from "zod";
 import type { Platform } from "@mizan/shared";
-import { PlatformBlockedError, type RawItem } from "./adapters/types";
-import type { Config } from "./config";
+import type { RawItem } from "./adapters/types";
 import type { Db, PlatformLimit } from "./db";
-import type { Replier } from "./processor";
 
 /** Per-platform character limits for reply text. */
 export const REPLY_LIMITS: Record<Platform, number> = {
@@ -76,7 +74,7 @@ const ClaimReplyRow = z.object({
   translations: z.array(z.object({ lang: z.string(), summary: z.string(), machine_translated: z.boolean() })),
 });
 
-async function loadReplySource(db: Db, claimId: string, lang: string | null, siteUrl: string): Promise<ReplySource | null> {
+export async function loadReplySource(db: Db, claimId: string, lang: string | null, siteUrl: string): Promise<ReplySource | null> {
   const { data } = await db
     .from("verified_claims")
     .select("slug, verdict_summary, citations:claim_citations(position, source:primary_sources(reference)), translations:claim_translations(lang, summary, machine_translated)")
@@ -94,7 +92,7 @@ async function loadReplySource(db: Db, claimId: string, lang: string | null, sit
   return { summary, reference: first?.source?.reference ?? null, pageUrl: `${siteUrl}/claims/${row.data.slug}` };
 }
 
-async function guardState(db: Db, item: RawItem, authorHash: string, limit: PlatformLimit | undefined): Promise<GuardState> {
+export async function guardState(db: Db, item: RawItem, authorHash: string, limit: PlatformLimit | undefined): Promise<GuardState> {
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
   const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
   const [{ count: hourly }, { count: byAuthor }] = await Promise.all([
@@ -113,39 +111,5 @@ async function guardState(db: Db, item: RawItem, authorHash: string, limit: Plat
     authorRepliedLast24h: (byAuthor ?? 0) > 0,
     itemCreatedAt: item.createdAt,
     now: new Date(),
-  };
-}
-
-export function createReplier(config: Config, db: Db, limits: () => Promise<Map<string, PlatformLimit>>): Replier {
-  return {
-    async handle({ adapter, item, eventId, decision, authorHash, ctx }) {
-      const source = await loadReplySource(db, decision.claimId, item.lang, config.MIZAN_SITE_URL);
-      if (!source) return "skipped";
-      const guard = checkGuards(await guardState(db, item, authorHash, (await limits()).get(item.platform)));
-      if (!guard.ok) {
-        ctx.log.info("reply skipped", { reason: guard.reason, externalId: item.externalId });
-        return "skipped";
-      }
-      const text = buildReplyText(item.platform, source);
-      const cardUrl = `${config.MIZAN_SITE_URL}/api/og/card/${decision.slug}`;
-      const base = { event_id: eventId, claim_id: decision.claimId, platform: item.platform, reply_text: text, card_url: cardUrl };
-
-      if (ctx.dryRun) {
-        await db.from("auto_replies").insert({ ...base, status: "dry_run" });
-        ctx.log.info("dry run: reply not posted", { externalId: item.externalId, chars: text.length });
-        return "dry_run";
-      }
-      try {
-        const { url } = await adapter.reply(item, text, ctx);
-        const { error } = await db.from("auto_replies").insert({ ...base, status: "posted", reply_url: url, posted_at: new Date().toISOString() });
-        if (error) ctx.log.error("reply posted but not recorded", { url, error: error.message });
-        return "replied";
-      } catch (error) {
-        await db.from("auto_replies").insert({ ...base, status: "failed", error: error instanceof Error ? error.message.slice(0, 500) : "unknown" });
-        if (error instanceof PlatformBlockedError) throw error;
-        ctx.log.warn("reply failed", { externalId: item.externalId, error: error instanceof Error ? error.message : String(error) });
-        return "skipped";
-      }
-    },
   };
 }

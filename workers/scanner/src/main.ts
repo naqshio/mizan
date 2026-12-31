@@ -1,7 +1,7 @@
 import { loadConfig } from "./config";
 import { createDb } from "./db";
 import { createLogger } from "./logger";
-import { buildAdapters, buildProcessor } from "./wiring";
+import { buildAdapters, buildRuntime } from "./wiring";
 import { runScanner } from "./run";
 
 const log = createLogger({ service: "mizan-scanner" });
@@ -14,13 +14,8 @@ async function main(): Promise<number> {
     return 0;
   }
   const db = createDb(cfg.config);
-  const summary = await runScanner({
-    db,
-    config: cfg.config,
-    log,
-    adapters: buildAdapters(cfg.config, log),
-    processor: buildProcessor(cfg.config, db, log),
-  });
+  const { processor, outbox } = buildRuntime(cfg.config, db, log);
+  const summary = await runScanner({ db, config: cfg.config, log, adapters: buildAdapters(cfg.config, db, log), processor, outbox });
   // Fail the workflow on unexpected errors so they are visible in Actions (R5.10).
   return summary.status === "failed" ? 1 : 0;
 }

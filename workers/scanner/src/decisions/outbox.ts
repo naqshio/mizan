@@ -17,10 +17,25 @@ export function idempotencyKey(i: OutboxKeyInput): Promise<string> {
   return sha256Hex([i.platform, i.externalId, i.claimId, i.claimContentHash, String(i.templateVersion ?? TEMPLATE_VERSION)].join("|"));
 }
 
+/**
+ * Key actually stored. Shadow rows get their own key, so turning shadow mode off later can still
+ * queue a live response for an item that was only shadowed before.
+ */
+export async function outboxKey(i: EnqueueInput): Promise<string> {
+  const key = await idempotencyKey(i);
+  return i.shadow ? sha256Hex(`${key}|shadow`) : key;
+}
+
 export interface EnqueueInput extends OutboxKeyInput {
   eventId: string;
   classificationId: string | null;
   replyText: string;
+  /** Shadow mode: record the response that would be sent, with status 'shadow'. It is never claimable. */
+  shadow?: boolean;
+  /** Platform-specific id the adapter replies to; the sender has no other way to find it. */
+  replyTarget?: string | null;
+  /** When the post was written, for the 72-hour check at send time. */
+  postCreatedAt?: Date | null;
 }
 
 export type EnqueueResult =
@@ -36,7 +51,7 @@ export type EnqueueResult =
  */
 export async function enqueueApprovedResponse(db: RpcClient, i: EnqueueInput): Promise<EnqueueResult> {
   const { data, error } = await db.rpc("enqueue_response", {
-    p_key: await idempotencyKey(i),
+    p_key: await outboxKey(i),
     p_item: i.eventId,
     p_classification: i.classificationId,
     p_claim: i.claimId,
@@ -44,6 +59,9 @@ export async function enqueueApprovedResponse(db: RpcClient, i: EnqueueInput): P
     p_platform: i.platform,
     p_text: i.replyText,
     p_template_version: i.templateVersion ?? TEMPLATE_VERSION,
+    p_shadow: i.shadow ?? false,
+    p_reply_target: i.replyTarget ?? null,
+    p_post_created_at: i.postCreatedAt ? i.postCreatedAt.toISOString() : null,
   });
   if (error) {
     if (error.code === "P0001") return { status: "refused", reason: error.message };

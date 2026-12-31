@@ -22,14 +22,16 @@ export interface PlatformStats {
   replied: number;
   alerted: number;
   skipped: number;
+  /** Responses queued for sending, or recorded as shadow rows in shadow mode. */
+  queued: number;
   errors: number;
   blocked: string | null;
 }
 
-export const emptyStats = (): PlatformStats => ({ scanned: 0, inserted: 0, replied: 0, alerted: 0, skipped: 0, errors: 0, blocked: null });
+export const emptyStats = (): PlatformStats => ({ scanned: 0, inserted: 0, replied: 0, alerted: 0, skipped: 0, queued: 0, errors: 0, blocked: null });
 
-export async function startRun(db: Db, dryRun: boolean, gitSha: string | undefined): Promise<string> {
-  const { data, error } = await db.from("worker_runs").insert({ dry_run: dryRun, git_sha: gitSha ?? null }).select("id").single();
+export async function startRun(db: Db, dryRun: boolean, gitSha: string | undefined, shadowMode = false): Promise<string> {
+  const { data, error } = await db.from("worker_runs").insert({ dry_run: dryRun, shadow_mode: shadowMode, git_sha: gitSha ?? null }).select("id").single();
   if (error) throw new Error(`could not start run: ${error.message}`);
   return z.object({ id: z.string().uuid() }).parse(data).id;
 }
@@ -194,7 +196,7 @@ export interface EventInsert {
   target_id: string;
   category_id: string;
   matched_claim_id: string | null;
-  match_method: "exact" | "semantic" | null;
+  match_method: "exact" | "semantic" | "pattern" | null;
   match_score: number | null;
   outcome: "replied" | "alerted" | "known_pending" | "skipped" | "dry_run";
 }
@@ -217,5 +219,17 @@ export async function updateEventOutcome(db: Db, id: string, outcome: EventInser
 export async function purgeOldExcerpts(db: Db): Promise<number> {
   const { data, error } = await db.rpc("purge_old_excerpts");
   if (error) throw new Error(`purge failed: ${error.message}`);
+  return z.coerce.number().catch(0).parse(data);
+}
+
+export async function deleteEvent(db: Db, id: string): Promise<void> {
+  const { error } = await db.from("scanned_events").delete().eq("id", id);
+  if (error) throw new Error(`could not delete event: ${error.message}`);
+}
+
+/** Removes pooled content past its lifetime. The pool holds identifiers only. */
+export async function purgeExpiredSources(db: Db): Promise<number> {
+  const { data, error } = await db.rpc("purge_expired_sources");
+  if (error) throw new Error(`source purge failed: ${error.message}`);
   return z.coerce.number().catch(0).parse(data);
 }

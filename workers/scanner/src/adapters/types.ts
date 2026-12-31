@@ -1,4 +1,5 @@
 import type { ContentKind, Platform } from "@mizan/shared";
+import type { QueryFamily, ScanLanguage } from "../classification/types";
 import type { Logger } from "../logger";
 
 /** A public post or comment found by an adapter. Author ids are hashed before storage. */
@@ -15,6 +16,8 @@ export interface RawItem {
   createdAt: Date | null;
   /** Platform-specific id the adapter needs in order to reply (comment id, post URI, ...). */
   replyTarget: string;
+  /** Text of the post or comment this item replies to, when the adapter captured it. */
+  parentText?: string | null;
 }
 
 export interface ScanTarget {
@@ -24,6 +27,17 @@ export interface ScanTarget {
   isHashtag: boolean;
   categoryId: string;
   maxItems: number;
+}
+
+/** A scan_targets row with its Scanner V2 scheduling fields. Adapters only need the ScanTarget part. */
+export interface ScheduledTarget extends ScanTarget {
+  family: QueryFamily;
+  language: ScanLanguage;
+  /** 1-10, 10 = most frequent. */
+  priority: number;
+  lastRunAt: Date | null;
+  nextRunAt: Date;
+  maxPages: number;
 }
 
 export interface RunContext {

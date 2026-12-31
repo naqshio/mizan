@@ -82,7 +82,7 @@ Safety switches, from least to most disruptive:
    ever used in replies.
 5. **Stop everything.** Disable the `autonomous-scanner` workflow in the Actions tab.
 
-`supabase/seed.sql` ships a starter set of scan targets (out-of-context Quran claims, anti-Muslim tropes, anti-Pakistani hate). They are owned by the Super Admin, so run the seed again after `pnpm bootstrap:admin`. YouTube searches one target per run (`YOUTUBE_MAX_SEARCHES_PER_RUN`, default 1) to stay inside the 10,000-unit daily quota; targets rotate every run. Add more as the Super Admin:
+`supabase/seed.sql` ships 66 scan queries across five families (direct claims, verse references, partial quotes, collective blame, broad topics) in English, Urdu, Roman Urdu, Arabic, French, Indonesian and Turkish, on YouTube, Reddit, Bluesky and X. Queries phrase the claim, never the correction, so they avoid words like "myth" or "debunked". They are owned by the Super Admin, so run the seed again after `pnpm bootstrap:admin`. YouTube searches one target per run (`YOUTUBE_MAX_SEARCHES_PER_RUN`, default 1) to stay inside the 10,000-unit daily quota; targets rotate every run. Add more as the Super Admin:
 
 ```sql
 insert into scan_targets (platform, query, category_id, created_by)
@@ -90,6 +90,15 @@ select 'reddit', 'islam sword', id, '<super-admin-uuid>' from narrative_categori
 ```
 
 Telemetry: every run writes `worker_runs`; `/engineering` shows the last 30 days.
+
+### Scanner V2 (modules in place; wiring is Part 2)
+
+- **Query families** (`scan_targets.query_family`): `direct_claim`, `verse_reference`, `collective_blame`, `partial_quote`, `broad_topic`. Each run picks due targets per platform by family weight (3/2/2/1/1), then priority, then least recently run. `next_run_at` is set after each target; blocks back off 4 h, errors 90 min. Per-run caps: `TARGETS_PER_RUN_<PLATFORM>` (YouTube uses `YOUTUBE_MAX_SEARCHES_PER_RUN`).
+- **Classification** (`workers/scanner/src/classification`): normalize, local lexical filter, local safety screen, then one strict-JSON model call for `stance` and `safety_category`. The model labels what the author is doing. It never rules on a claim, and any citation or ruling it invents downgrades the result to `UNCLEAR`. Model failure never produces a reply: the item waits for the next run, or goes to safety review if the local screen fired.
+- **Decision gate** (`decisions/eligibility.ts`), first match wins: `SAFETY_REVIEW`, `SKIP_PUBLIC_REPLY` (72 h or older, or age unknown), `SKIP`, `QUESTION_QUEUE`, `SCHOLAR_ALERT`, `SCHOLAR_REVIEW` (ikhtilaf, high sensitivity, not cleared), `QUEUE_APPROVED_RESPONSE`.
+- **Outbox**: `enqueue_response` (service role) refuses unless the claim is published, auto-reply cleared and its `content_hash` matches. The idempotency key makes re-runs safe. `mark_stale_outbox` cancels queued responses whose verdict changed.
+- **Scholar patterns**: `claim_patterns` holds scholar-reviewed phrases, keyword sets and verse references. No regular expressions.
+- Secrets: `GEMINI_API_KEY` (required for classification), `GROQ_API_KEY` (optional fallback).
 
 ## 4. Incidents
 

@@ -1,11 +1,14 @@
-import type { PlatformAdapter, RunContext, ScanTarget } from "./adapters/types";
+import type { PlatformAdapter, RunContext, ScheduledTarget } from "./adapters/types";
 import { PlatformBlockedError } from "./adapters/types";
 import type { Config } from "./config";
 import { emptyStats, finishRun, loadLimits, loadTargets, purgeOldExcerpts, startRun, type Db, type PlatformStats } from "./db";
+import { recordTargetRun, type RunResult } from "./discovery/checkpoints";
+import { platformBudget } from "./discovery/query-manager";
+import { selectTargets } from "./discovery/rotation";
 import type { Logger } from "./logger";
 
 export interface ItemProcessor {
-  process(adapter: PlatformAdapter, target: ScanTarget, ctx: RunContext, stats: PlatformStats): Promise<void>;
+  process(adapter: PlatformAdapter, target: ScheduledTarget, ctx: RunContext, stats: PlatformStats): Promise<void>;
 }
 
 export interface RunDeps {
@@ -15,16 +18,6 @@ export interface RunDeps {
   adapters: PlatformAdapter[];
   processor: ItemProcessor;
   now?: () => number;
-}
-
-/**
- * Starts each run at a different target (one step per 30-minute slot), so per-run caps such as
- * YouTube's search budget cover every query over the day instead of always the first ones.
- */
-export function rotateTargets<T>(targets: readonly T[], nowMs: number): T[] {
-  if (targets.length < 2) return [...targets];
-  const offset = Math.floor(nowMs / 1_800_000) % targets.length;
-  return [...targets.slice(offset), ...targets.slice(0, offset)];
 }
 
 export interface RunSummary {
@@ -62,19 +55,30 @@ export async function runScanner(deps: RunDeps): Promise<RunSummary> {
         continue;
       }
       const ctx: RunContext = { dryRun: deps.config.DRY_RUN, log: log.child({ platform: adapter.platform }), deadline, signal: controller.signal };
-      for (const target of rotateTargets(targets.filter((t) => t.platform === adapter.platform), now())) {
+      const startedAt = new Date(now());
+      const chosen = selectTargets(
+        targets.filter((t) => t.platform === adapter.platform),
+        startedAt,
+        platformBudget(adapter.platform),
+      );
+      const checkpoint = (target: ScheduledTarget, result: RunResult) =>
+        recordTargetRun(deps.db, target, new Date(now()), result).catch((e: unknown) => ctx.log.warn("checkpoint failed", { target: target.id, error: String(e) }));
+      for (const target of chosen) {
         if (now() > deadline) break;
         try {
           await deps.processor.process(adapter, target, ctx, s);
+          await checkpoint(target, "ok");
         } catch (error) {
           s.errors += 1;
           const message = error instanceof Error ? error.message : String(error);
           errors.push({ platform: adapter.platform, message: message.slice(0, 500) });
           if (error instanceof PlatformBlockedError) {
             s.blocked = error.reason;
+            await checkpoint(target, "blocked");
             ctx.log.warn("platform blocked; skipping for this run", { reason: error.reason });
             break;
           }
+          await checkpoint(target, "error");
           ctx.log.error("target failed", { target: target.id, error: message });
         }
       }

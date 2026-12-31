@@ -4,15 +4,12 @@ import {
   ProviderError,
   cacheKey,
   geminiEmbedding,
-  matchClaim,
   type Candidate,
   type EmbeddingProvider,
   type MatchDeps,
-  type MatchOutcome,
 } from "@mizan/shared";
 import type { Config } from "./config";
 import type { Db } from "./db";
-import type { ClaimReplyInfo } from "./engine";
 
 const RpcCandidate = z.object({ claim_id: z.string().uuid(), slug: z.string(), similarity: z.coerce.number() });
 const toCandidates = (data: unknown): Candidate[] =>
@@ -101,15 +98,4 @@ export function scannerMatchDeps(db: Db, embed: ((text: string) => Promise<numbe
       return toCandidates(data);
     },
   };
-}
-
-export async function matchItem(deps: MatchDeps, text: string, fp: string): Promise<MatchOutcome> {
-  return matchClaim(deps, text, fp);
-}
-
-export async function loadReplyInfo(db: Db, claimId: string): Promise<ClaimReplyInfo | null> {
-  const { data } = await db.from("verified_claims").select("id, slug, auto_reply_enabled, status").eq("id", claimId).maybeSingle();
-  const row = z.object({ id: z.string().uuid(), slug: z.string(), auto_reply_enabled: z.boolean(), status: z.string() }).safeParse(data);
-  if (!row.success || row.data.status !== "published") return null;
-  return { claimId: row.data.id, slug: row.data.slug, autoReplyEnabled: row.data.auto_reply_enabled };
 }

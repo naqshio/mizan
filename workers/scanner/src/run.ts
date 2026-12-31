@@ -1,7 +1,8 @@
 import type { PlatformAdapter, RunContext, ScheduledTarget } from "./adapters/types";
 import { PlatformBlockedError } from "./adapters/types";
 import type { Config } from "./config";
-import { emptyStats, finishRun, loadLimits, loadTargets, purgeOldExcerpts, startRun, type Db, type PlatformStats } from "./db";
+import type { DispatchSummary } from "./decisions/outbox-sender";
+import { emptyStats, finishRun, loadLimits, loadTargets, purgeExpiredSources, purgeOldExcerpts, startRun, type Db, type PlatformStats } from "./db";
 import { recordTargetRun, type RunResult } from "./discovery/checkpoints";
 import { platformBudget } from "./discovery/query-manager";
 import { selectTargets } from "./discovery/rotation";
@@ -11,12 +12,18 @@ export interface ItemProcessor {
   process(adapter: PlatformAdapter, target: ScheduledTarget, ctx: RunContext, stats: PlatformStats): Promise<void>;
 }
 
+/** Sends queued responses after scanning, before the adapters are closed. */
+export interface OutboxDispatcher {
+  dispatch(adapters: readonly PlatformAdapter[], ctx: RunContext): Promise<DispatchSummary>;
+}
+
 export interface RunDeps {
   db: Db;
   config: Config;
   log: Logger;
   adapters: PlatformAdapter[];
   processor: ItemProcessor;
+  outbox?: OutboxDispatcher;
   now?: () => number;
 }
 
@@ -32,7 +39,7 @@ export interface RunSummary {
  */
 export async function runScanner(deps: RunDeps): Promise<RunSummary> {
   const now = deps.now ?? Date.now;
-  const runId = await startRun(deps.db, deps.config.DRY_RUN, deps.config.GITHUB_SHA);
+  const runId = await startRun(deps.db, deps.config.DRY_RUN, deps.config.GITHUB_SHA, deps.config.SCANNER_SHADOW_MODE);
   const log = deps.log.child({ runId, dryRun: deps.config.DRY_RUN });
   const controller = new AbortController();
   const deadline = now() + deps.config.MAX_RUNTIME_MS;
@@ -65,6 +72,13 @@ export async function runScanner(deps: RunDeps): Promise<RunSummary> {
         recordTargetRun(deps.db, target, new Date(now()), result).catch((e: unknown) => ctx.log.warn("checkpoint failed", { target: target.id, error: String(e) }));
       for (const target of chosen) {
         if (now() > deadline) break;
+        // A platform out of daily quota stops quietly; its remaining targets stay due for the next run.
+        const halt = await adapter.haltReason?.();
+        if (halt) {
+          s.blocked = halt;
+          ctx.log.info("platform halted for today", { reason: halt });
+          break;
+        }
         try {
           await deps.processor.process(adapter, target, ctx, s);
           await checkpoint(target, "ok");
@@ -82,10 +96,26 @@ export async function runScanner(deps: RunDeps): Promise<RunSummary> {
           ctx.log.error("target failed", { target: target.id, error: message });
         }
       }
-      await adapter.close?.().catch((e: unknown) => log.warn("adapter close failed", { error: String(e) }));
+    }
+
+    if (deps.outbox) {
+      const ctx: RunContext = { dryRun: deps.config.DRY_RUN, log: log.child({ stage: "outbox" }), deadline, signal: controller.signal };
+      try {
+        const sent = await deps.outbox.dispatch(deps.adapters, ctx);
+        for (const [platform, n] of Object.entries(sent.sentByPlatform)) {
+          const ps = stats[platform];
+          if (ps && n) ps.replied += n;
+        }
+        log.info("outbox dispatched", { ...sent });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        errors.push({ platform: "outbox", message: message.slice(0, 500) });
+        log.error("outbox dispatch failed", { error: message });
+      }
     }
 
     const purged = await purgeOldExcerpts(deps.db).catch(() => 0);
+    await purgeExpiredSources(deps.db).catch(() => 0);
     const status = errors.length === 0 ? "success" : Object.values(stats).some((s) => s.inserted > 0 || s.scanned > 0) ? "partial" : "failed";
     await finishRun(deps.db, runId, status, stats, errors);
     log.info("run finished", { status, purged, stats });
@@ -97,6 +127,8 @@ export async function runScanner(deps: RunDeps): Promise<RunSummary> {
     log.error("run failed", { error: message });
     return { runId, status: "failed", stats };
   } finally {
+    // Closed after the outbox has sent, so browser sessions stay open for replies.
+    for (const adapter of deps.adapters) await adapter.close?.().catch((e: unknown) => log.warn("adapter close failed", { error: String(e) }));
     controller.abort();
   }
 }

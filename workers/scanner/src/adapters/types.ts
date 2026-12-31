@@ -40,6 +40,9 @@ export interface ScheduledTarget extends ScanTarget {
   maxPages: number;
 }
 
+/** What an adapter is searched with: the plain target, plus the query family when the scheduler knows it. */
+export type SearchTarget = ScanTarget & { family?: QueryFamily };
+
 export interface RunContext {
   dryRun: boolean;
   log: Logger;
@@ -63,7 +66,12 @@ export interface PlatformAdapter {
   readonly platform: Platform;
   /** False when credentials for this platform are not configured. */
   readonly enabled: boolean;
-  search(target: ScanTarget, ctx: RunContext): AsyncIterable<RawItem>;
+  search(target: SearchTarget, ctx: RunContext): AsyncIterable<RawItem>;
   reply(item: RawItem, text: string, ctx: RunContext): Promise<{ url: string }>;
+  /**
+   * Why this platform must stop for now (for example a daily quota cap), or null. Checked before
+   * every target; a halted platform is not an error and its remaining targets stay due.
+   */
+  haltReason?(): Promise<string | null>;
   close?(): Promise<void>;
 }

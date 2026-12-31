@@ -5,6 +5,10 @@ name: autonomous-scanner
 #   - Scheduled runs are DRY RUNS until the repository variable SCANNER_DRY_RUN is set to "false".
 #   - Browser-automated platforms (X, Instagram, TikTok) also stay paused in the platform_limits
 #     table until an admin unpauses them after reviewing each platform's terms.
+#   - Shadow mode is ON unless the repository variable SCANNER_SHADOW_MODE is set to "false" (or a manual
+#     run turns the shadow_mode input off). In shadow mode the full V2 pipeline runs and intended
+#     responses are recorded in response_outbox with status 'shadow', but nothing is posted. Keep it on
+#     for the first 7 days, review /admin/scanner-intelligence, then switch it off.
 #   - Without SUPABASE secrets the job logs "not configured" and exits successfully.
 
 on:
@@ -14,6 +18,10 @@ on:
     inputs:
       dry_run:
         description: "Log intended replies without posting"
+        type: boolean
+        default: true
+      shadow_mode:
+        description: "Classify and record intended responses without sending any (keep on for the first 7 days)"
         type: boolean
         default: true
 
@@ -30,6 +38,9 @@ jobs:
     timeout-minutes: 20
     env:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.dry_run) || vars.SCANNER_DRY_RUN || 'true' }}
+      SCANNER_SHADOW_MODE: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.shadow_mode) || vars.SCANNER_SHADOW_MODE || 'true' }}
+      YOUTUBE_DAILY_SEARCH_CAP: ${{ vars.YOUTUBE_DAILY_SEARCH_CAP }}
+      YOUTUBE_DAILY_READ_UNIT_CAP: ${{ vars.YOUTUBE_DAILY_READ_UNIT_CAP }}
       MAX_RUNTIME_MS: "900000"
       GITHUB_SHA: ${{ github.sha }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

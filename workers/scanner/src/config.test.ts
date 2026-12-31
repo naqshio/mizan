@@ -24,4 +24,18 @@ describe("loadConfig", () => {
       expect(r.config.YOUTUBE_API_KEY).toBeUndefined();
     }
   });
+
+  it("keeps shadow mode on unless it is explicitly switched off", () => {
+    const shadow = (v?: string) => {
+      const r = loadConfig(v === undefined ? base : { ...base, SCANNER_SHADOW_MODE: v });
+      if (!r.ok) throw new Error("config");
+      return r.config.SCANNER_SHADOW_MODE;
+    };
+    expect(shadow()).toBe(true);
+    expect(shadow("")).toBe(true);
+    expect(shadow("true")).toBe(true);
+    expect(shadow("anything-else")).toBe(true);
+    expect(shadow("false")).toBe(false);
+    expect(shadow("0")).toBe(false);
+  });
 });

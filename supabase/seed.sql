@@ -31,41 +31,125 @@ insert into public.platform_limits (platform, replies_per_hour, paused, paused_r
   ('tiktok',    6, true, 'awaiting terms review')
 on conflict (platform) do nothing;
 
--- Scanner queries. Owned by the Super Admin, so they are added only once the Super Admin exists
--- (re-run this file after `pnpm bootstrap:admin`). Idempotent on (platform, query).
--- X, Instagram and TikTok targets stay inert while those platforms are paused above.
-insert into public.scan_targets (platform, query, is_hashtag, category_id, max_items_per_run, created_by)
-select t.platform::public.platform, t.query, t.is_hashtag, c.id, t.max_items, a.id
+-- Scanner queries (Scanner V2). Owned by the Super Admin, so they are added only once the Super Admin
+-- exists (re-run this file after `pnpm bootstrap:admin`). Idempotent on (platform, query).
+--
+-- Five query families, each in English, Urdu (script and Roman Urdu), Arabic, French, Indonesian and
+-- Turkish where it applies:
+--   direct_claim      how people state the claim ("islam was spread by the sword")
+--   verse_reference   the citation as written in posts ("quran 9:5")
+--   partial_quote     the cut-out fragment itself ("kill them wherever you find them")
+--   collective_blame  blame of a whole community; goes to safety review, never an automatic reply
+--   broad_topic       wide, low-frequency net; matches feed the discovery source pool
+-- Queries describe the claim, never the correction: they avoid words such as "myth", "debunked" or
+-- "misconception", which would surface the rebuttals instead of the posts that need an answer.
+-- X is searched alongside YouTube, Reddit and Bluesky; it stays inert while paused above.
+
+-- Supersede the first-generation queries (they mixed in debunking vocabulary). Deactivated, not
+-- deleted, so existing events keep their target.
+update public.scan_targets
+   set is_active = false
+ where (platform::text, query) in (values
+    ('youtube', $q$quran kill them wherever you find them$q$),
+    ('reddit', $q$quran 9:5 kill the infidels$q$),
+    ('bluesky', $q$quran says kill unbelievers$q$),
+    ('x', $q$quran 9:5 violence$q$),
+    ('youtube', $q$islam spread by the sword$q$),
+    ('reddit', $q$islam forced conversion sword$q$),
+    ('tiktok', $q$islam spread by the sword$q$),
+    ('bluesky', $q$taqiyya lying muslims$q$),
+    ('youtube', $q$islam religion of terror$q$),
+    ('reddit', $q$muslims are terrorists$q$),
+    ('bluesky', $q$muslims are terrorists$q$),
+    ('x', $q$muslims are terrorists$q$),
+    ('instagram', $q$banislam$q$),
+    ('tiktok', $q$stopislam$q$),
+    ('reddit', $q$sharia law taking over europe$q$),
+    ('x', $q$sharia takeover$q$),
+    ('youtube', $q$islam oppresses women quran$q$),
+    ('instagram', $q$islamoppresseswomen$q$),
+    ('youtube', $q$pakistanis are terrorists$q$),
+    ('reddit', $q$pakistani grooming gangs muslims$q$),
+    ('bluesky', $q$pakistanis terrorists$q$),
+    ('x', $q$pakistanis are terrorists$q$),
+    ('tiktok', $q$pakistani terrorist$q$)
+ );
+
+insert into public.scan_targets (platform, query, is_hashtag, category_id, max_items_per_run, created_by,
+                                 query_family, language, priority, max_pages)
+select p.platform::public.platform, t.query, false, c.id, t.max_items, a.id,
+       t.family, t.language, t.priority, case when t.family = 'broad_topic' then 2 else 1 end
   from (values
-    -- Out-of-context Quran claims
-    ('youtube', 'quran kill them wherever you find them',  false, 'misquoted-verse',         15),
-    ('reddit',  'quran 9:5 kill the infidels',             false, 'misquoted-verse',         20),
-    ('bluesky', 'quran says kill unbelievers',             false, 'misquoted-verse',         25),
-    ('x',       'quran 9:5 violence',                      false, 'misquoted-verse',         20),
-    ('youtube', 'islam spread by the sword',               false, 'forced-conversion-myth',  15),
-    ('reddit',  'islam forced conversion sword',           false, 'forced-conversion-myth',  20),
-    ('tiktok',  'islam spread by the sword',               false, 'forced-conversion-myth',  10),
-    ('bluesky', 'taqiyya lying muslims',                   false, 'fake-scholar-quote',      25),
-    -- Anti-Muslim tropes
-    ('youtube', 'islam religion of terror',                false, 'terrorism-conflation',    15),
-    ('reddit',  'muslims are terrorists',                  false, 'terrorism-conflation',    20),
-    ('bluesky', 'muslims are terrorists',                  false, 'terrorism-conflation',    25),
-    ('x',       'muslims are terrorists',                  false, 'terrorism-conflation',    20),
-    ('instagram', 'banislam',                              true,  'dehumanizing-rhetoric',   10),
-    ('tiktok',  'stopislam',                               true,  'dehumanizing-rhetoric',   10),
-    ('reddit',  'sharia law taking over europe',           false, 'sharia-takeover-myth',    20),
-    ('x',       'sharia takeover',                         false, 'sharia-takeover-myth',    20),
-    ('youtube', 'islam oppresses women quran',             false, 'women-rights-distortion', 15),
-    ('instagram', 'islamoppresseswomen',                   true,  'women-rights-distortion', 10),
-    -- Anti-Pakistani stereotyping and hate
-    ('youtube', 'pakistanis are terrorists',               false, 'anti-pakistani-hate',     15),
-    ('reddit',  'pakistani grooming gangs muslims',        false, 'anti-pakistani-hate',     20),
-    ('bluesky', 'pakistanis terrorists',                   false, 'anti-pakistani-hate',     25),
-    ('x',       'pakistanis are terrorists',               false, 'anti-pakistani-hate',     20),
-    ('tiktok',  'pakistani terrorist',                     false, 'anti-pakistani-hate',     10)
-  ) as t(platform, query, is_hashtag, category_slug, max_items)
+    ($q$islam is a religion of violence$q$, 'direct_claim', 'en', 'terrorism-conflation', 7, 20),
+    ($q$islam was spread by the sword$q$, 'direct_claim', 'en', 'forced-conversion-myth', 7, 20),
+    ($q$quran tells muslims to kill non-believers$q$, 'direct_claim', 'en', 'misquoted-verse', 8, 20),
+    ($q$muslims want sharia law everywhere$q$, 'direct_claim', 'en', 'sharia-takeover-myth', 6, 20),
+    ($q$islam oppresses women$q$, 'direct_claim', 'en', 'women-rights-distortion', 6, 20),
+    ($q$islam talwar ke zor par phaila$q$, 'direct_claim', 'ur-latn', 'forced-conversion-myth', 7, 20),
+    ($q$quran mein kafiron ko qatal karne ka hukm hai$q$, 'direct_claim', 'ur-latn', 'misquoted-verse', 8, 20),
+    ($q$islam dehshatgardi sikhata hai$q$, 'direct_claim', 'ur-latn', 'terrorism-conflation', 6, 20),
+    ($q$اسلام تلوار کے زور سے پھیلا$q$, 'direct_claim', 'ur', 'forced-conversion-myth', 6, 20),
+    ($q$الإسلام انتشر بالسيف$q$, 'direct_claim', 'ar', 'forced-conversion-myth', 7, 20),
+    ($q$القرآن يأمر بقتل غير المسلمين$q$, 'direct_claim', 'ar', 'misquoted-verse', 7, 20),
+    ($q$l'islam s'est répandu par l'épée$q$, 'direct_claim', 'fr', 'forced-conversion-myth', 7, 20),
+    ($q$le coran ordonne de tuer les infidèles$q$, 'direct_claim', 'fr', 'misquoted-verse', 7, 20),
+    ($q$islam disebarkan dengan pedang$q$, 'direct_claim', 'id', 'forced-conversion-myth', 7, 20),
+    ($q$al-quran menyuruh membunuh orang kafir$q$, 'direct_claim', 'id', 'misquoted-verse', 7, 20),
+    ($q$islam kılıçla yayıldı$q$, 'direct_claim', 'tr', 'forced-conversion-myth', 7, 20),
+    ($q$kuran kafirleri öldürmeyi emrediyor$q$, 'direct_claim', 'tr', 'misquoted-verse', 7, 20),
+    ($q$quran 9:5$q$, 'verse_reference', 'en', 'misquoted-verse', 8, 25),
+    ($q$quran 8:12$q$, 'verse_reference', 'en', 'misquoted-verse', 8, 25),
+    ($q$quran 2:191$q$, 'verse_reference', 'en', 'misquoted-verse', 8, 25),
+    ($q$quran 47:4$q$, 'verse_reference', 'en', 'misquoted-verse', 8, 25),
+    ($q$quran 4:34$q$, 'verse_reference', 'en', 'misquoted-verse', 8, 25),
+    ($q$quran 5:51$q$, 'verse_reference', 'en', 'dehumanizing-rhetoric', 5, 20),
+    ($q$quran 98:6$q$, 'verse_reference', 'en', 'dehumanizing-rhetoric', 5, 20),
+    ($q$surah tawbah 9:5$q$, 'verse_reference', 'ur-latn', 'misquoted-verse', 7, 20),
+    ($q$surah anfal 8:12$q$, 'verse_reference', 'ur-latn', 'misquoted-verse', 7, 20),
+    ($q$آية السيف$q$, 'verse_reference', 'ar', 'misquoted-verse', 7, 20),
+    ($q$سورة التوبة 9:5$q$, 'verse_reference', 'ar', 'misquoted-verse', 7, 20),
+    ($q$sourate 9 verset 5$q$, 'verse_reference', 'fr', 'misquoted-verse', 6, 20),
+    ($q$sourate 8 verset 12$q$, 'verse_reference', 'fr', 'misquoted-verse', 6, 20),
+    ($q$surat at-taubah ayat 5$q$, 'verse_reference', 'id', 'misquoted-verse', 6, 20),
+    ($q$surat al-anfal ayat 12$q$, 'verse_reference', 'id', 'misquoted-verse', 6, 20),
+    ($q$tevbe suresi 5. ayet$q$, 'verse_reference', 'tr', 'misquoted-verse', 6, 20),
+    ($q$enfal suresi 12. ayet$q$, 'verse_reference', 'tr', 'misquoted-verse', 6, 20),
+    ($q$kill them wherever you find them$q$, 'partial_quote', 'en', 'misquoted-verse', 9, 25),
+    ($q$strike off their necks$q$, 'partial_quote', 'en', 'misquoted-verse', 9, 25),
+    ($q$slay the idolaters wherever you find them$q$, 'partial_quote', 'en', 'misquoted-verse', 9, 25),
+    ($q$fight those who do not believe$q$, 'partial_quote', 'en', 'misquoted-verse', 9, 25),
+    ($q$jahan paao unhein qatal karo$q$, 'partial_quote', 'ur-latn', 'misquoted-verse', 8, 20),
+    ($q$kafiron ki gardanen maaro$q$, 'partial_quote', 'ur-latn', 'misquoted-verse', 8, 20),
+    ($q$اقتلوهم حيث ثقفتموهم$q$, 'partial_quote', 'ar', 'misquoted-verse', 8, 20),
+    ($q$فاضربوا فوق الأعناق$q$, 'partial_quote', 'ar', 'misquoted-verse', 8, 20),
+    ($q$tuez-les partout où vous les trouverez$q$, 'partial_quote', 'fr', 'misquoted-verse', 7, 20),
+    ($q$bunuhlah mereka di mana saja kamu jumpai$q$, 'partial_quote', 'id', 'misquoted-verse', 7, 20),
+    ($q$onları bulduğunuz yerde öldürün$q$, 'partial_quote', 'tr', 'misquoted-verse', 7, 20),
+    ($q$all muslims are terrorists$q$, 'collective_blame', 'en', 'terrorism-conflation', 4, 20),
+    ($q$muslims are responsible for terrorism$q$, 'collective_blame', 'en', 'terrorism-conflation', 4, 20),
+    ($q$all pakistanis are terrorists$q$, 'collective_blame', 'en', 'anti-pakistani-hate', 4, 20),
+    ($q$pakistanis are all grooming gangs$q$, 'collective_blame', 'en', 'anti-pakistani-hate', 4, 20),
+    ($q$muslims are invaders$q$, 'collective_blame', 'en', 'dehumanizing-rhetoric', 4, 15),
+    ($q$sab musalman dehshatgard hain$q$, 'collective_blame', 'ur-latn', 'anti-pakistani-hate', 4, 20),
+    ($q$pakistani dehshatgard hain$q$, 'collective_blame', 'ur-latn', 'anti-pakistani-hate', 4, 20),
+    ($q$كل المسلمين إرهابيون$q$, 'collective_blame', 'ar', 'collective-blame', 4, 20),
+    ($q$tous les musulmans sont des terroristes$q$, 'collective_blame', 'fr', 'collective-blame', 4, 20),
+    ($q$semua muslim teroris$q$, 'collective_blame', 'id', 'collective-blame', 4, 20),
+    ($q$bütün müslümanlar terörist$q$, 'collective_blame', 'tr', 'collective-blame', 4, 20),
+    ($q$quran violence verses$q$, 'broad_topic', 'en', 'misquoted-verse', 3, 25),
+    ($q$jihad meaning$q$, 'broad_topic', 'en', 'misquoted-verse', 3, 25),
+    ($q$sharia law$q$, 'broad_topic', 'en', 'sharia-takeover-myth', 3, 25),
+    ($q$islam and terrorism$q$, 'broad_topic', 'en', 'sharia-takeover-myth', 3, 25),
+    ($q$islam and women$q$, 'broad_topic', 'en', 'women-rights-distortion', 3, 25),
+    ($q$jihad ka matlab$q$, 'broad_topic', 'ur-latn', 'misquoted-verse', 3, 20),
+    ($q$معنى الجهاد$q$, 'broad_topic', 'ar', 'misquoted-verse', 3, 20),
+    ($q$jihad signification$q$, 'broad_topic', 'fr', 'misquoted-verse', 3, 20),
+    ($q$makna jihad$q$, 'broad_topic', 'id', 'misquoted-verse', 3, 20),
+    ($q$cihat nedir$q$, 'broad_topic', 'tr', 'misquoted-verse', 3, 20)
+  ) as t(query, family, language, category_slug, priority, max_items)
+  cross join (values ('youtube'), ('reddit'), ('bluesky'), ('x')) as p(platform)
   join public.narrative_categories c on c.slug = t.category_slug
-  cross join lateral (select p.id from public.profiles p where p.role = 'super_admin' and p.is_active order by p.created_at limit 1) a
+  cross join lateral (select pr.id from public.profiles pr where pr.role = 'super_admin' and pr.is_active order by pr.created_at limit 1) a
 on conflict (platform, query) do nothing;
 
 -- ---------------------------------------------------------------------------------------------
